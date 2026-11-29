@@ -547,6 +547,7 @@
                             type="text"
                             id="new-stat-name"
                             name="stat_name"
+                            maxlength="100"
                             placeholder="Example: Surface Gravity"
                             autocomplete="off">
 
@@ -561,6 +562,7 @@
                             type="text"
                             id="new-stat-value"
                             name="stat_value"
+                            maxlength="255"
                             placeholder="Example: 9.81 m/s²"
                             autocomplete="off">
 
@@ -1992,16 +1994,15 @@
         row.innerHTML =
             "";
 
-
         const nameInput =
             document.createElement(
                 "input"
             );
 
-
         nameInput.type =
             "text";
 
+        nameInput.maxLength = 100;
 
         nameInput.value =
             statistic.name;
@@ -2024,6 +2025,7 @@
         valueInput.type =
             "text";
 
+        valueInput.maxLength = 255;
 
         valueInput.value =
             statistic.value;

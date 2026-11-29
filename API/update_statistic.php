@@ -1,51 +1,70 @@
 <?php
 
-header("Content-Type: application/json");
+require_once __DIR__ . "/db.php";
 
-require "db.php";
+// CHECK REQUEST METHOD
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
+    header("Allow: POST");
 
-// =========================================
+    sendError(
+        "Request method not allowed.",
+        405
+    );
+}
+
 // GET VALUES
-// =========================================
-
-$statisticId = (int)(
-    $_POST["id"] ?? 0
+$statisticId = filter_var(
+    $_POST["id"] ?? null,
+    FILTER_VALIDATE_INT
 );
 
-$statName = trim(
-    $_POST["stat_name"] ?? ""
-);
+$statName = trim($_POST["stat_name"] ?? "");
 
-$statValue = trim(
-    $_POST["stat_value"] ?? ""
-);
+$statValue = trim($_POST["stat_value"] ?? "");
 
-
-// =========================================
-// VALIDATION
-// =========================================
-
+// BASIC VALIDATION
 if (
+    $statisticId === false ||
     $statisticId <= 0 ||
     $statName === "" ||
     $statValue === ""
 ) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Invalid statistic data."
-    ]);
+    sendError(
+        "Invalid statistic data.",
+        400
+    );
+}
 
-    exit;
+// LENGTH VALIDATION
+if (mb_strlen($statName, "UTF-8") > 100) {
+
+    sendError(
+        "Statistic name cannot exceed 100 characters.",
+        400
+    );
 }
 
 
-// =========================================
-// FIND EXISTING STATISTIC
-// =========================================
+if (mb_strlen($statValue, "UTF-8") > 255) {
 
+    sendError(
+        "Statistic value cannot exceed 255 characters.",
+        400
+    );
+}
+
+// PROTECT AUTOMATIC STATISTICS
+if (strcasecmp($statName, "Parent") === 0) {
+
+    sendError(
+        "The Parent statistic is generated automatically.",
+        403
+    );
+}
+
+// FIND EXISTING STATISTIC
 $statisticCheck = $conn->prepare("
     SELECT body_id, stat_name
     FROM body_statistics
@@ -59,26 +78,22 @@ $statisticCheck->bind_param(
 
 $statisticCheck->execute();
 
-$statisticResult =
-    $statisticCheck->get_result();
-
 $existingStatistic =
-    $statisticResult->fetch_assoc();
+    $statisticCheck
+        ->get_result()
+        ->fetch_assoc();
 
 $statisticCheck->close();
 
-
 if (!$existingStatistic) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Statistic does not exist."
-    ]);
-
-    exit;
+    sendError(
+        "Statistic does not exist.",
+        404
+    );
 }
 
+// PROTECT LEGACY PARENT STATISTICS
 if (
     strcasecmp(
         trim($existingStatistic["stat_name"]),
@@ -86,23 +101,16 @@ if (
     ) === 0
 ) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "The Parent statistic cannot be edited manually."
-    ]);
-
-    exit;
+    sendError(
+        "The Parent statistic cannot be edited manually.",
+        403
+    );
 }
 
 $bodyId = (int)
     $existingStatistic["body_id"];
 
-
-// =========================================
 // CHECK FOR DUPLICATE STATISTIC
-// =========================================
-
 $duplicateCheck = $conn->prepare("
     SELECT id
     FROM body_statistics
@@ -120,32 +128,21 @@ $duplicateCheck->bind_param(
 
 $duplicateCheck->execute();
 
-$duplicateResult =
-    $duplicateCheck->get_result();
-
 $duplicateExists =
-    $duplicateResult->num_rows > 0;
+    $duplicateCheck->get_result()->num_rows > 0;
 
 $duplicateCheck->close();
 
-
 if ($duplicateExists) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "This celestial body already has another statistic named "
-            . $statName . "."
-    ]);
-
-    exit;
+    sendError(
+        "This celestial body already has another statistic named "
+        . $statName . ".",
+        409
+    );
 }
 
-
-// =========================================
 // UPDATE STATISTIC
-// =========================================
-
 $stmt = $conn->prepare("
     UPDATE body_statistics
 
@@ -163,26 +160,14 @@ $stmt->bind_param(
     $statisticId
 );
 
+$stmt->execute();
 
-if ($stmt->execute()) {
-
-    echo json_encode([
-        "success" => true,
-        "message" =>
-            "Statistic updated successfully."
-    ]);
-
-} else {
-
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Database error: " .
-            $stmt->error
-    ]);
-}
-
-
+// CLOSE DATABASE CONNECTION
 $stmt->close();
 
 $conn->close();
+
+// RETURN SUCCESS RESPONSE
+sendSuccess(
+    "Statistic updated successfully."
+);

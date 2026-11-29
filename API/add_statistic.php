@@ -1,65 +1,95 @@
 <?php
 
-header("Content-Type: application/json");
+require_once __DIR__ . "/db.php";
 
-require "db.php";
+// CHECK REQUEST METHOD
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
+    header("Allow: POST");
 
-// =========================================
+    sendError(
+        "Request method not allowed.",
+        405
+    );
+}
+
 // GET VALUES
-// =========================================
-
-$bodyId = (int)(
-    $_POST["body_id"] ?? 0
+$bodyId = filter_var(
+    $_POST["body_id"] ?? null,
+    FILTER_VALIDATE_INT
 );
 
-$statName = trim(
-    $_POST["stat_name"] ?? ""
-);
+$statName = trim($_POST["stat_name"] ?? "");
 
-$statValue = trim(
-    $_POST["stat_value"] ?? ""
-);
+$statValue = trim($_POST["stat_value"] ?? "");
 
-
-// =========================================
-// VALIDATION
-// =========================================
-
+// BASIC VALIDATION
 if (
+    $bodyId === false ||
     $bodyId <= 0 ||
     $statName === "" ||
     $statValue === ""
 ) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Body, statistic name and value are required."
-    ]);
-
-    exit;
+    sendError(
+        "Body, statistic name and value are required.",
+        400
+    );
 }
 
-// =========================================
-// PROTECT AUTOMATIC STATISTICS
-// =========================================
+// LENGTH VALIDATION
+if (mb_strlen($statName, "UTF-8") > 100) {
 
+    sendError(
+        "Statistic name cannot exceed 100 characters.",
+        400
+    );
+}
+
+
+if (mb_strlen($statValue, "UTF-8") > 255) {
+
+    sendError(
+        "Statistic value cannot exceed 255 characters.",
+        400
+    );
+}
+
+// PROTECT AUTOMATIC STATISTICS
 if (strcasecmp($statName, "Parent") === 0) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "The Parent statistic is generated automatically."
-    ]);
-
-    exit;
+    sendError(
+        "The Parent statistic is generated automatically.",
+        403
+    );
 }
 
-// =========================================
-// CHECK FOR DUPLICATE STATISTIC
-// =========================================
+// CHECK THAT BODY EXISTS
+$bodyCheck = $conn->prepare("
+    SELECT id
+    FROM celestial_bodies
+    WHERE id = ?
+");
 
+$bodyCheck->bind_param("i", $bodyId);
+
+$bodyCheck->execute();
+
+$bodyExists =
+    $bodyCheck->get_result()->num_rows > 0;
+
+$bodyCheck->close();
+
+
+if (!$bodyExists) {
+
+    sendError(
+        "Celestial body does not exist.",
+        404
+    );
+}
+
+// CHECK FOR DUPLICATE STATISTIC
 $duplicateCheck = $conn->prepare("
     SELECT id
     FROM body_statistics
@@ -75,32 +105,21 @@ $duplicateCheck->bind_param(
 
 $duplicateCheck->execute();
 
-$duplicateResult =
-    $duplicateCheck->get_result();
-
 $duplicateExists =
-    $duplicateResult->num_rows > 0;
+    $duplicateCheck->get_result()->num_rows > 0;
 
 $duplicateCheck->close();
 
-
 if ($duplicateExists) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "This celestial body already has a statistic named "
-            . $statName . "."
-    ]);
-
-    exit;
+    sendError(
+        "This celestial body already has a statistic named "
+        . $statName . ".",
+        409
+    );
 }
 
-
-// =========================================
 // INSERT STATISTIC
-// =========================================
-
 $stmt = $conn->prepare("
     INSERT INTO body_statistics
     (
@@ -118,26 +137,20 @@ $stmt->bind_param(
     $statValue
 );
 
+$stmt->execute();
 
-if ($stmt->execute()) {
+$insertedId = $stmt->insert_id;
 
-    echo json_encode([
-        "success" => true,
-        "message" =>
-            "Statistic added successfully."
-    ]);
-
-} else {
-
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Database error: " .
-            $stmt->error
-    ]);
-}
-
-
+// CLOSE DATABASE CONNECTION
 $stmt->close();
 
 $conn->close();
+
+// RETURN SUCCESS RESPONSE
+sendSuccess(
+    "Statistic added successfully.",
+    [
+        "id" => $insertedId
+    ],
+    201
+);
