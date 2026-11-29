@@ -404,8 +404,7 @@ function createSystem() {
         const image =
             document.createElement("img");
 
-        image.src =
-            planet.image;
+        setBodyImage(image, planet.image);
 
         image.alt =
             planet.name;
@@ -606,8 +605,7 @@ function createMoons(
                     "img"
                 );
 
-            image.src =
-                moon.image;
+            setBodyImage(image, moon.image);
 
             image.alt =
                 moon.name;
@@ -680,8 +678,7 @@ function showInfo(body) {
         );
 
 
-    infoImage.src =
-        body.image || "";
+    setBodyImage(infoImage, body.image);
 
     infoImage.alt =
         "Image of " +
@@ -1017,6 +1014,22 @@ function closeInfo() {
                 "selected"
             );
         });
+}
+
+// CELESTIAL BODY IMAGE FALLBACK
+const fallbackImage = "Images/FallbackImage.png";
+
+function setBodyImage(imageElement, imagePath) {
+
+    imageElement.onerror = function () {
+
+        this.onerror = null;
+
+        this.src = fallbackImage;
+    };
+
+    imageElement.src =
+        imagePath?.trim() || fallbackImage;
 }
 
 
