@@ -150,7 +150,7 @@ if (
 
 $bodyCheck =
     $conn->prepare("
-        SELECT id
+        SELECT id, name, type
         FROM celestial_bodies
         WHERE id = ?
     ");
@@ -185,7 +185,117 @@ if (
 }
 
 
+// Retrieve the original body information.
+
+$originalBody =
+    $bodyResult->fetch_assoc();
+
+
+$originalType =
+    $originalBody["type"];
+
+
+$originalName =
+    $originalBody["name"];
+
+
 $bodyCheck->close();
+
+
+// =========================================
+// PROTECT THE CENTRAL STAR
+// =========================================
+
+if ($originalType === "Star") {
+
+    if (
+        $type !== "Star" ||
+        $name !== $originalName
+    ) {
+
+        echo json_encode([
+            "success" => false,
+            "message" =>
+                "The central star's name and type cannot be changed."
+        ]);
+
+        exit;
+    }
+}
+
+
+// =========================================
+// PREVENT NEW STARS
+// =========================================
+
+if (
+    $originalType !== "Star" &&
+    $type === "Star"
+) {
+
+    echo json_encode([
+        "success" => false,
+        "message" =>
+            "Celestial bodies cannot be converted into stars."
+    ]);
+
+    exit;
+}
+
+
+// =========================================
+// PREVENT INVALID BODY RELATIONSHIPS
+// =========================================
+
+if (
+    $originalType !== $type &&
+    $type === "Moon"
+) {
+
+    $childCheck =
+        $conn->prepare("
+            SELECT COUNT(*) AS child_count
+            FROM celestial_bodies
+            WHERE parent_id = ?
+        ");
+
+
+    $childCheck->bind_param(
+        "i",
+        $bodyId
+    );
+
+
+    $childCheck->execute();
+
+
+    $childResult =
+        $childCheck
+            ->get_result()
+            ->fetch_assoc();
+
+
+    $childCount =
+        (int)$childResult["child_count"];
+
+
+    $childCheck->close();
+
+
+    if ($childCount > 0) {
+
+        echo json_encode([
+            "success" => false,
+            "message" =>
+                $originalName .
+                " cannot become a moon because it has " .
+                $childCount .
+                " moon(s)."
+        ]);
+
+        exit;
+    }
+}
 
 
 // =========================================

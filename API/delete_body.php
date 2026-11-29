@@ -86,6 +86,21 @@ $bodyType =
 
 $check->close();
 
+// =========================================
+// PROTECT THE CENTRAL STAR
+// =========================================
+
+if ($bodyType === "Star") {
+
+    echo json_encode([
+        "success" => false,
+        "message" =>
+            "The central star cannot be deleted."
+    ]);
+
+    exit;
+}
+
 
 // =========================================
 // PREVENT DELETING PLANETS WITH MOONS
