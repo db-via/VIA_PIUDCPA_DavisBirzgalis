@@ -8,8 +8,8 @@ function getAssetConfig($type) {
         "image" => [
 
             "directories" => [
-                "images/planets",
-                "images/moons"
+                "Images/Planets",
+                "Images/Moons"
             ],
 
             "extensions" => [
@@ -24,7 +24,7 @@ function getAssetConfig($type) {
         "audio" => [
 
             "directories" => [
-                "audio/planet_ambiance"
+                "Audio/Planet_Ambiance"
             ],
 
             "extensions" => [
