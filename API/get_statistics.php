@@ -5,11 +5,13 @@ header("Content-Type: application/json");
 require "db.php";
 
 
-$bodyId =
-    (int)(
-        $_GET["body_id"]
-        ?? 0
-    );
+// =========================================
+// GET BODY ID
+// =========================================
+
+$bodyId = (int)(
+    $_GET["body_id"] ?? 0
+);
 
 
 if ($bodyId <= 0) {
@@ -24,19 +26,74 @@ if ($bodyId <= 0) {
 }
 
 
-$stmt =
-    $conn->prepare("
-        SELECT
-            id,
-            stat_name,
-            stat_value
+// =========================================
+// GET CELESTIAL BODY AND ITS PARENT
+// =========================================
 
-        FROM body_statistics
+$bodyQuery = $conn->prepare("
+    SELECT
+        body.type,
+        parent.name AS parent_name
 
-        WHERE body_id = ?
+    FROM celestial_bodies AS body
 
-        ORDER BY id
-    ");
+    LEFT JOIN celestial_bodies AS parent
+        ON body.parent_id = parent.id
+        AND parent.type IN (
+            'Planet',
+            'Dwarf Planet'
+        )
+
+    WHERE body.id = ?
+");
+
+
+$bodyQuery->bind_param(
+    "i",
+    $bodyId
+);
+
+$bodyQuery->execute();
+
+$bodyResult =
+    $bodyQuery->get_result();
+
+$body =
+    $bodyResult->fetch_assoc();
+
+$bodyQuery->close();
+
+
+if (!$body) {
+
+    echo json_encode([
+        "success" => false,
+        "message" =>
+            "Celestial body does not exist."
+    ]);
+
+    exit;
+}
+
+
+// =========================================
+// GET MANUALLY STORED STATISTICS
+// =========================================
+
+$stmt = $conn->prepare("
+    SELECT
+        id,
+        stat_name,
+        stat_value
+
+    FROM body_statistics
+
+    WHERE body_id = ?
+
+    AND LOWER(TRIM(stat_name)) != 'parent'
+
+    ORDER BY id
+");
 
 
 $stmt->bind_param(
@@ -44,9 +101,7 @@ $stmt->bind_param(
     $bodyId
 );
 
-
 $stmt->execute();
-
 
 $result =
     $stmt->get_result();
@@ -55,12 +110,10 @@ $result =
 $statistics = [];
 
 
-while (
-    $row =
-        $result->fetch_assoc()
-) {
+while ($row = $result->fetch_assoc()) {
 
     $statistics[] = [
+
         "id" =>
             (int)$row["id"],
 
@@ -68,10 +121,40 @@ while (
             $row["stat_name"],
 
         "value" =>
-            $row["stat_value"]
+            $row["stat_value"],
+
+        "readonly" =>
+            false
     ];
 }
 
+
+// =========================================
+// GENERATE PARENT STATISTIC
+// =========================================
+
+if ($body["type"] === "Moon") {
+
+    $statistics[] = [
+
+        "id" =>
+            null,
+
+        "name" =>
+            "Parent",
+
+        "value" =>
+            $body["parent_name"] ?? "Unknown",
+
+        "readonly" =>
+            true
+    ];
+}
+
+
+// =========================================
+// RETURN JSON RESPONSE
+// =========================================
 
 echo json_encode([
     "success" => true,

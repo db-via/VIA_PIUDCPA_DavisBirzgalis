@@ -1628,3 +1628,11 @@ body.form-page {
     transform: none;
     box-shadow: none;
 }
+
+#statistics-section .stat-readonly-label {
+    color: rgba(190, 210, 225, 0.5);
+    font-size: 12px;
+    font-style: italic;
+    padding: 5px 10px;
+    white-space: nowrap;
+}

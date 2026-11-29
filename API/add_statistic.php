@@ -41,6 +41,20 @@ if (
     exit;
 }
 
+// =========================================
+// PROTECT AUTOMATIC STATISTICS
+// =========================================
+
+if (strcasecmp($statName, "Parent") === 0) {
+
+    echo json_encode([
+        "success" => false,
+        "message" =>
+            "The Parent statistic is generated automatically."
+    ]);
+
+    exit;
+}
 
 // =========================================
 // CHECK FOR DUPLICATE STATISTIC

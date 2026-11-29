@@ -5,7 +5,10 @@ header("Content-Type: application/json");
 require "db.php";
 
 
-// Get all celestial bodies
+// =========================================
+// GET ALL CELESTIAL BODIES
+// =========================================
+
 $result = $conn->query("
     SELECT *
     FROM celestial_bodies
@@ -46,12 +49,17 @@ while ($row = $result->fetch_assoc()) {
 }
 
 
-// Get statistics
+// =========================================
+// GET MANUALLY STORED STATISTICS
+// =========================================
+
 $statsResult = $conn->query("
     SELECT *
     FROM body_statistics
+    WHERE LOWER(TRIM(stat_name)) != 'parent'
     ORDER BY id
 ");
+
 
 while ($stat = $statsResult->fetch_assoc()) {
 
@@ -66,19 +74,65 @@ while ($stat = $statsResult->fetch_assoc()) {
 }
 
 
-// Find Kerbol and planets
+// =========================================
+// GENERATE PARENT STATISTICS
+// =========================================
+
+foreach ($bodies as $bodyId => $body) {
+
+    if ($body["type"] === "Moon") {
+
+        $parentId = $body["parent_id"];
+
+        if (
+            $parentId !== null &&
+            isset($bodies[$parentId]) &&
+            in_array(
+                $bodies[$parentId]["type"],
+                ["Planet", "Dwarf Planet"],
+                true
+            )
+        ) {
+
+            $bodies[$bodyId]["stats"]["Parent"] =
+                $bodies[$parentId]["name"];
+
+        } else {
+
+            $bodies[$bodyId]["stats"]["Parent"] =
+                "Unknown";
+        }
+    }
+}
+
+
+// =========================================
+// FIND KERBOL AND PLANETS
+// =========================================
+
 $kerbol = null;
 $planets = [];
 
 
-// First attach moons to planets
+// =========================================
+// ATTACH MOONS TO PARENT PLANETS
+// =========================================
+
 foreach ($bodies as $body) {
 
     if ($body["type"] === "Moon") {
 
         $parentId = $body["parent_id"];
 
-        if (isset($bodies[$parentId])) {
+        if (
+            $parentId !== null &&
+            isset($bodies[$parentId]) &&
+            in_array(
+                $bodies[$parentId]["type"],
+                ["Planet", "Dwarf Planet"],
+                true
+            )
+        ) {
 
             $bodies[$parentId]["moons"][] =
                 $body;
@@ -87,7 +141,10 @@ foreach ($bodies as $body) {
 }
 
 
-// Then build the main result
+// =========================================
+// BUILD THE MAIN RESULT
+// =========================================
+
 foreach ($bodies as $body) {
 
     if ($body["type"] === "Star") {
@@ -104,6 +161,10 @@ foreach ($bodies as $body) {
 }
 
 
+// =========================================
+// RETURN JSON RESPONSE
+// =========================================
+
 echo json_encode(
     [
         "kerbol" => $kerbol,
@@ -111,3 +172,5 @@ echo json_encode(
     ],
     JSON_PRETTY_PRINT
 );
+
+$conn->close();

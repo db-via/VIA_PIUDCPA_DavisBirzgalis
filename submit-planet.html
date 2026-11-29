@@ -1928,10 +1928,28 @@
                         "stat-actions";
 
 
-                    actions.append(
-                        editButton,
-                        deleteButton
-                    );
+                    if (statistic.readonly) {
+
+                        const readonlyLabel =
+                            document.createElement("span");
+
+                        readonlyLabel.className =
+                            "stat-readonly-label";
+
+                        readonlyLabel.textContent =
+                            "Automatic";
+
+                        actions.appendChild(
+                            readonlyLabel
+                        );
+
+                    } else {
+
+                        actions.append(
+                            editButton,
+                            deleteButton
+                        );
+                    }
 
 
                     row.append(

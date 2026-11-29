@@ -47,7 +47,7 @@ if (
 // =========================================
 
 $statisticCheck = $conn->prepare("
-    SELECT body_id
+    SELECT body_id, stat_name
     FROM body_statistics
     WHERE id = ?
 ");
@@ -79,6 +79,21 @@ if (!$existingStatistic) {
     exit;
 }
 
+if (
+    strcasecmp(
+        trim($existingStatistic["stat_name"]),
+        "Parent"
+    ) === 0
+) {
+
+    echo json_encode([
+        "success" => false,
+        "message" =>
+            "The Parent statistic cannot be edited manually."
+    ]);
+
+    exit;
+}
 
 $bodyId = (int)
     $existingStatistic["body_id"];
