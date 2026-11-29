@@ -42,7 +42,12 @@ try {
     }
 
     // Find and sort migration files.
-    $files = glob(__DIR__ . "/migrations/*.sql");
+    $files = glob(__DIR__ . "/Migrations/*.sql");
+
+    if (empty($files)) {
+        echo "[FAIL] No migration files found.\n";
+        exit(1);
+    }
 
     sort($files);
 

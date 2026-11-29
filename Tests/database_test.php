@@ -64,7 +64,7 @@ try {
     }
 
     $files = glob(
-        __DIR__ . "/../Database/migrations/*.sql"
+        __DIR__ . "/../Database/Migrations/*.sql"
     );
 
     check(count($files) > 0, "Migration files available.");
