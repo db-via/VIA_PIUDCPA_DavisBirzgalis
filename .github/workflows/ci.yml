@@ -1,0 +1,92 @@
+name: Kerbol System CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+
+        env:
+          MYSQL_ROOT_PASSWORD: ci_password
+          MYSQL_ROOT_HOST: "%"
+
+        ports:
+          - 3306:3306
+
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, mbstring
+          coverage: none
+
+      - name: Check PHP syntax
+        run: |
+          find . -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Check JavaScript syntax
+        run: node --check script.js
+
+      - name: Create test configuration
+        run: |
+          cat > API/config.php <<'PHP'
+          <?php
+          return [
+              "host" => "127.0.0.1",
+              "user" => "root",
+              "password" => "ci_password",
+              "database" => "kerbol_system_ci"
+          ];
+          PHP
+
+      - name: Set up application and run migrations
+        run: php setup.php
+
+      - name: Verify repeated migration execution
+        run: php Database/migrate.php
+
+      - name: Start PHP server and run automated tests
+        run: |
+          php -S localhost:8000 > server.log 2>&1 &
+          SERVER_PID=$!
+
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          for i in {1..30}; do
+            if curl -fsS http://localhost:8000/index.html > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://localhost:8000/index.html > /dev/null
+
+          php Tests/run_tests.php
+
+      - name: Display server logs on failure
+        if: failure()
+        run: |
+          if [ -f server.log ]; then
+            cat server.log
+          fi
