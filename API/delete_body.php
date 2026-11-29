@@ -1,37 +1,21 @@
 <?php
 
-header("Content-Type: application/json");
+require_once __DIR__ . "/response.php";
 
-require "db.php";
-
-
-// =========================================
-// GET BODY ID
-// =========================================
-
-$bodyId =
-    (int)(
-        $_POST["id"]
-        ?? 0
-    );
-
-
-if ($bodyId <= 0) {
-
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Invalid celestial body ID."
-    ]);
-
-    exit;
+// CHECK REQUEST METHOD
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    header("Allow: POST");
+    sendError("Request method not allowed.", 405);
 }
 
+require_once __DIR__ . "/db.php";
 
-// =========================================
+$bodyId = filter_var($_POST["id"] ?? null, FILTER_VALIDATE_INT);
+if ($bodyId === false || $bodyId <= 0) {
+    sendError("Invalid celestial body ID.", 400);
+}
+
 // CHECK THAT BODY EXISTS
-// =========================================
-
 $check =
     $conn->prepare("
         SELECT
@@ -42,70 +26,43 @@ $check =
         WHERE id = ?
     ");
 
-
 $check->bind_param(
     "i",
     $bodyId
 );
 
-
 $check->execute();
-
 
 $result =
     $check->get_result();
-
 
 if (
     $result->num_rows === 0
 ) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Celestial body does not exist."
-    ]);
-
     $check->close();
 
-    exit;
+sendError("Celestial body does not exist.", 404);
 }
-
 
 $body =
     $result->fetch_assoc();
 
-
 $bodyName =
     $body["name"];
-
 
 $bodyType =
     $body["type"];
 
-
 $check->close();
 
-// =========================================
 // PROTECT THE CENTRAL STAR
-// =========================================
-
 if ($bodyType === "Star") {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "The central star cannot be deleted."
-    ]);
-
-    exit;
+    sendError("The central star cannot be deleted.", 403);
 }
 
-
-// =========================================
 // PREVENT DELETING PLANETS WITH MOONS
-// =========================================
-
 if (
     $bodyType === "Planet" ||
     $bodyType === "Dwarf Planet"
@@ -118,97 +75,49 @@ if (
             WHERE parent_id = ?
         ");
 
-
     $moonCheck->bind_param(
         "i",
         $bodyId
     );
 
-
     $moonCheck->execute();
-
 
     $moonResult =
         $moonCheck
             ->get_result()
             ->fetch_assoc();
 
-
     $moonCount =
         (int)$moonResult["moon_count"];
 
-
     $moonCheck->close();
-
 
     if ($moonCount > 0) {
 
-        echo json_encode([
-            "success" => false,
-            "message" =>
-                $bodyName .
+        sendError($bodyName .
                 " cannot be deleted because it still has " .
                 $moonCount .
-                " moon(s). Reassign or delete the moons first."
-        ]);
-
-        exit;
+                " moon(s). Reassign or delete the moons first.", 409);
     }
 }
 
-
-// =========================================
 // DELETE BODY
-// =========================================
-
 $stmt =
     $conn->prepare("
         DELETE FROM celestial_bodies
         WHERE id = ?
     ");
 
-
 $stmt->bind_param(
     "i",
     $bodyId
 );
 
-
-if (
-    $stmt->execute()
-) {
-
-    if (
-        $stmt->affected_rows > 0
-    ) {
-
-        echo json_encode([
-            "success" => true,
-            "message" =>
-                $bodyName .
-                " was deleted successfully."
-        ]);
-
-    } else {
-
-        echo json_encode([
-            "success" => false,
-            "message" =>
-                "Celestial body could not be deleted."
-        ]);
-    }
-
-} else {
-
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Database error: " .
-            $stmt->error
-    ]);
-}
-
-
+$stmt->execute();
+$deleted = $stmt->affected_rows > 0;
 $stmt->close();
-
 $conn->close();
+if (!$deleted) {
+    sendError("Celestial body does not exist.", 404);
+}
+sendSuccess($bodyName . " was deleted successfully.");

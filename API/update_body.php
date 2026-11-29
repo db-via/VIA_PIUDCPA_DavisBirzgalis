@@ -1,153 +1,66 @@
 <?php
 
-header("Content-Type: application/json");
+require_once __DIR__ . "/response.php";
 
-require "db.php";
-
-
-// =========================================
-// GET VALUES
-// =========================================
-
-$bodyId =
-    (int)(
-        $_POST["id"]
-        ?? 0
-    );
-
-
-$name =
-    trim(
-        $_POST["name"]
-        ?? ""
-    );
-
-
-$type =
-    trim(
-        $_POST["type"]
-        ?? ""
-    );
-
-
-$size =
-    (int)(
-        $_POST["size"]
-        ?? 0
-    );
-
-
-$image =
-    trim(
-        $_POST["image"]
-        ?? ""
-    );
-
-
-$audio =
-    trim(
-        $_POST["audio"]
-        ?? ""
-    );
-
-
-$description =
-    trim(
-        $_POST["description"]
-        ?? ""
-    );
-
-
-$parentId =
-    (
-        isset($_POST["parent_id"]) &&
-        $_POST["parent_id"] !== ""
-    )
-        ? (int)$_POST["parent_id"]
-        : null;
-
-
-$xPosition =
-    (
-        isset($_POST["x_position"]) &&
-        $_POST["x_position"] !== ""
-    )
-        ? (float)$_POST["x_position"]
-        : null;
-
-
-// =========================================
-// VALIDATION
-// =========================================
-
-if ($bodyId <= 0) {
-
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Invalid celestial body ID."
-    ]);
-
-    exit;
+// CHECK REQUEST METHOD
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    header("Allow: POST");
+    sendError("Request method not allowed.", 405);
 }
 
+require_once __DIR__ . "/db.php";
 
-if ($name === "") {
-
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Celestial body name is required."
-    ]);
-
-    exit;
+// GET VALUES AND VALIDATE INPUT TYPES
+foreach (["name", "type", "image", "audio", "description"] as $field) {
+    if (isset($_POST[$field]) && !is_string($_POST[$field])) {
+        sendError("Invalid value for " . $field . ".", 400);
+    }
 }
 
+$name = trim($_POST["name"] ?? "");
+$type = trim($_POST["type"] ?? "");
+$size = filter_var($_POST["size"] ?? null, FILTER_VALIDATE_INT);
+$image = trim($_POST["image"] ?? "");
+$audio = trim($_POST["audio"] ?? "");
+$description = trim($_POST["description"] ?? "");
 
-if ($size <= 0) {
-
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Display size must be greater than 0."
-    ]);
-
-    exit;
+// VALIDATE LENGTHS AND RANGES
+if ($name === "" || mb_strlen($name, "UTF-8") > 100) {
+    sendError("Name must contain 1–100 characters.", 400);
+}
+if ($size === false || $size < 1 || $size > 200) {
+    sendError("Display size must be an integer between 1 and 200.", 400);
+}
+foreach (["Description" => [$description, 5000],
+          "Image path" => [$image, 255],
+          "Audio path" => [$audio, 255]] as $label => [$value, $limit]) {
+    if (!mb_check_encoding($value, "UTF-8") || mb_strlen($value, "UTF-8") > $limit) {
+        sendError($label . " must be valid UTF-8 and cannot exceed " . $limit . " characters.", 400);
+    }
+}
+if (!mb_check_encoding($name, "UTF-8")) {
+    sendError("Name must be valid UTF-8.", 400);
 }
 
-
-// Allowed database types.
-
-$allowedTypes = [
-    "Star",
-    "Planet",
-    "Moon",
-    "Dwarf Planet"
-];
-
-
-if (
-    !in_array(
-        $type,
-        $allowedTypes,
-        true
-    )
-) {
-
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Invalid celestial body type."
-    ]);
-
-    exit;
+function readOrbitalNumber($value) {
+    if (!is_string($value) || !preg_match('/^(?:[0-9]+(?:\.[0-9]{1,2})?|\.[0-9]{1,2})$/D', $value)) {
+        return null;
+    }
+    $number = (float)$value;
+    return is_finite($number) && $number <= 999.99 ? $number : null;
 }
 
+$bodyId = filter_var($_POST["id"] ?? null, FILTER_VALIDATE_INT);
+if ($bodyId === false || $bodyId <= 0) {
+    sendError("Invalid celestial body ID.", 400);
+}
+if (!in_array($type, ["Star", "Planet", "Moon", "Dwarf Planet"], true)) {
+    sendError("Invalid celestial body type.", 400);
+}
+$parentId = $type === "Moon" ? filter_var($_POST["parent_id"] ?? null, FILTER_VALIDATE_INT) : null;
+$xPosition = in_array($type, ["Planet", "Dwarf Planet"], true) ? readOrbitalNumber($_POST["x_position"] ?? null) : null;
 
-// =========================================
 // CHECK THAT BODY EXISTS
-// =========================================
-
 $bodyCheck =
     $conn->prepare("
         SELECT id, name, type
@@ -155,57 +68,39 @@ $bodyCheck =
         WHERE id = ?
     ");
 
-
 $bodyCheck->bind_param(
     "i",
     $bodyId
 );
 
-
 $bodyCheck->execute();
-
 
 $bodyResult =
     $bodyCheck->get_result();
-
 
 if (
     $bodyResult->num_rows === 0
 ) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Celestial body does not exist."
-    ]);
-
     $bodyCheck->close();
 
-    exit;
+sendError("Celestial body does not exist.", 404);
 }
 
 
-// Retrieve the original body information.
-
+// RETRIEVE ORIGINAL BODY DATA
 $originalBody =
     $bodyResult->fetch_assoc();
-
 
 $originalType =
     $originalBody["type"];
 
-
 $originalName =
     $originalBody["name"];
 
-
 $bodyCheck->close();
 
-
-// =========================================
 // PROTECT THE CENTRAL STAR
-// =========================================
-
 if ($originalType === "Star") {
 
     if (
@@ -213,40 +108,20 @@ if ($originalType === "Star") {
         $name !== $originalName
     ) {
 
-        echo json_encode([
-            "success" => false,
-            "message" =>
-                "The central star's name and type cannot be changed."
-        ]);
-
-        exit;
+        sendError("The central star's name and type cannot be changed.", 403);
     }
 }
 
-
-// =========================================
 // PREVENT NEW STARS
-// =========================================
-
 if (
     $originalType !== "Star" &&
     $type === "Star"
 ) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Celestial bodies cannot be converted into stars."
-    ]);
-
-    exit;
+    sendError("Celestial bodies cannot be converted into stars.", 403);
 }
 
-
-// =========================================
 // PREVENT INVALID BODY RELATIONSHIPS
-// =========================================
-
 if (
     $originalType !== $type &&
     $type === "Moon"
@@ -259,49 +134,32 @@ if (
             WHERE parent_id = ?
         ");
 
-
     $childCheck->bind_param(
         "i",
         $bodyId
     );
 
-
     $childCheck->execute();
-
 
     $childResult =
         $childCheck
             ->get_result()
             ->fetch_assoc();
 
-
     $childCount =
         (int)$childResult["child_count"];
 
-
     $childCheck->close();
-
 
     if ($childCount > 0) {
 
-        echo json_encode([
-            "success" => false,
-            "message" =>
-                $originalName .
+        sendError($originalName .
                 " cannot become a moon because it has " .
                 $childCount .
-                " moon(s)."
-        ]);
-
-        exit;
+                " moon(s).", 409);
     }
 }
-
-
-// =========================================
 // CHECK FOR DUPLICATE NAME
-// =========================================
-
 $nameCheck =
     $conn->prepare("
         SELECT id
@@ -310,76 +168,46 @@ $nameCheck =
         AND id != ?
     ");
 
-
 $nameCheck->bind_param(
     "si",
     $name,
     $bodyId
 );
 
-
 $nameCheck->execute();
-
 
 $nameResult =
     $nameCheck->get_result();
-
 
 if (
     $nameResult->num_rows > 0
 ) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Another celestial body already uses that name."
-    ]);
-
     $nameCheck->close();
 
-    exit;
+sendError("Another celestial body already uses that name.", 409);
 }
-
 
 $nameCheck->close();
 
-
-// =========================================
 // TYPE-SPECIFIC VALUES
-// =========================================
-
 if ($type === "Moon") {
 
     if (
+        $parentId === false ||
         $parentId === null ||
         $parentId <= 0
     ) {
 
-        echo json_encode([
-            "success" => false,
-            "message" =>
-                "A moon must have a parent planet."
-        ]);
-
-        exit;
+        sendError("A moon must have a parent planet.", 400);
     }
-
 
     if ($parentId === $bodyId) {
 
-        echo json_encode([
-            "success" => false,
-            "message" =>
-                "A celestial body cannot be its own parent."
-        ]);
-
-        exit;
+        sendError("A celestial body cannot be its own parent.", 400);
     }
 
-
-    // Check that the chosen parent
-    // is really a planet or dwarf planet.
-
+    // Check that the chosen parent is really a planet or dwarf planet.
     $parentCheck =
         $conn->prepare("
             SELECT id
@@ -393,15 +221,12 @@ if ($type === "Moon") {
             )
         ");
 
-
     $parentCheck->bind_param(
         "i",
         $parentId
     );
 
-
     $parentCheck->execute();
-
 
     if (
         $parentCheck
@@ -409,27 +234,17 @@ if ($type === "Moon") {
             ->num_rows === 0
     ) {
 
-        echo json_encode([
-            "success" => false,
-            "message" =>
-                "Invalid parent planet."
-        ]);
-
         $parentCheck->close();
 
-        exit;
+sendError("Invalid parent planet.", 400);
     }
-
 
     $parentCheck->close();
 
-
     // Moons do not use x_position.
-
     $xPosition =
         null;
 }
-
 
 else if (
     $type === "Planet" ||
@@ -438,45 +253,27 @@ else if (
 
     if (
         $xPosition === null ||
-        $xPosition < 0
+        $xPosition < 0 || $xPosition > 999.99
     ) {
 
-        echo json_encode([
-            "success" => false,
-            "message" =>
-                "A planet must have a valid orbital position."
-        ]);
-
-        exit;
+        sendError("A planet must have a valid orbital position.", 400);
     }
 
-
-    // Planets and dwarf planets
-    // don't use parent_id.
-
+    // Planets and dwarf planets don't use parent_id.
     $parentId =
         null;
 }
 
-
 else if ($type === "Star") {
-
-    // Stars use neither of these
-    // in the current database model.
 
     $parentId =
         null;
-
 
     $xPosition =
         null;
 }
 
-
-// =========================================
 // UPDATE BODY
-// =========================================
-
 $stmt =
     $conn->prepare("
         UPDATE celestial_bodies
@@ -494,7 +291,6 @@ $stmt =
         WHERE id = ?
     ");
 
-
 $stmt->bind_param(
     "ssidisssi",
     $name,
@@ -508,36 +304,7 @@ $stmt->bind_param(
     $bodyId
 );
 
-
-// =========================================
-// RESPONSE
-// =========================================
-
-if (
-    $stmt->execute()
-) {
-
-    echo json_encode([
-        "success" => true,
-        "message" =>
-            "Celestial body updated successfully.",
-        "id" =>
-            $bodyId,
-        "name" =>
-            $name
-    ]);
-
-} else {
-
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Database error: " .
-            $stmt->error
-    ]);
-}
-
-
+$stmt->execute();
 $stmt->close();
-
 $conn->close();
+sendSuccess("Celestial body updated successfully.", ["id" => $bodyId, "name" => $name]);
