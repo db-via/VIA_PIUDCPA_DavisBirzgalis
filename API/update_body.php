@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . "/response.php";
+require_once __DIR__ . "/assets.php";
 
 // CHECK REQUEST METHOD
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -63,7 +63,13 @@ $xPosition = in_array($type, ["Planet", "Dwarf Planet"], true) ? readOrbitalNumb
 // CHECK THAT BODY EXISTS
 $bodyCheck =
     $conn->prepare("
-        SELECT id, name, type
+        SELECT
+            id,
+            name,
+            type,
+            image_path,
+            audio_path
+
         FROM celestial_bodies
         WHERE id = ?
     ");
@@ -92,11 +98,35 @@ sendError("Celestial body does not exist.", 404);
 $originalBody =
     $bodyResult->fetch_assoc();
 
-$originalType =
-    $originalBody["type"];
+$originalImage =
+    $originalBody["image_path"] ?? "";
 
-$originalName =
-    $originalBody["name"];
+$originalAudio =
+    $originalBody["audio_path"] ?? "";
+
+// VALIDATE CHANGED ASSETS
+if (
+    $image !== $originalImage &&
+    !isValidAsset($image, "image")
+) {
+
+    sendError(
+        "The selected image is invalid or does not exist.",
+        400
+    );
+}
+
+
+if (
+    $audio !== $originalAudio &&
+    !isValidAsset($audio, "audio")
+) {
+
+    sendError(
+        "The selected audio file is invalid or does not exist.",
+        400
+    );
+}
 
 $bodyCheck->close();
 

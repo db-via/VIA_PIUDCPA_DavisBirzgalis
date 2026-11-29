@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . "/response.php";
+require_once __DIR__ . "/assets.php";
 
 // CHECK REQUEST METHOD
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -52,6 +52,24 @@ function readOrbitalNumber($value) {
 
 if (!in_array($type, ["Planet", "Moon", "Dwarf Planet"], true)) {
     sendError("Invalid celestial body type.", 400);
+}
+
+// VALIDATE SELECTED ASSETS
+if (!isValidAsset($image, "image")) {
+
+    sendError(
+        "The selected image is invalid or does not exist.",
+        400
+    );
+}
+
+
+if (!isValidAsset($audio, "audio")) {
+
+    sendError(
+        "The selected audio file is invalid or does not exist.",
+        400
+    );
 }
 
 // Begin database transaction

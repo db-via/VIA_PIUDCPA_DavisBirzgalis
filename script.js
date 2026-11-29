@@ -660,7 +660,6 @@ function createMoons(
     );
 }
 
-
 /*
 INFORMATION PANEL
 */

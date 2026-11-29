@@ -15,6 +15,16 @@
         rel="stylesheet"
         href="style.css">
 
+    <style>
+        .asset-preview {
+            display: block;
+            width: 100%;
+            height: 110px;
+            object-fit: contain;
+            margin-top: 8px;
+        }
+        .asset-preview[hidden] { display: none; }
+    </style>
 </head>
 
 
@@ -232,15 +242,12 @@
 
                     <label>
 
-                        Image Path / URL
+                        Celestial Body Image
 
-                        <input
-                            type="text"
-                            name="image"
-                            placeholder="images/planets/earth.png"
-                            maxlength="255"
-                            autocomplete="off"
-                            spellcheck="false">
+                        <select id="submit-body-image" name="image">
+                            <option value="">No image (use fallback)</option>
+                        </select>
+                        <img id="submit-image-preview" src="images/fallback.png" alt="Selected celestial body image" class="asset-preview">
 
                     </label>
 
@@ -249,15 +256,11 @@
 
                     <label>
 
-                        Sound / Music Path
+                        Sound / Music
 
-                        <input
-                            type="text"
-                            name="audio"
-                            placeholder="audio/planet_ambiance/earth.mp3"
-                            maxlength="255"
-                            autocomplete="off"
-                            spellcheck="false">
+                        <select id="submit-body-audio" name="audio">
+                            <option value="">No audio</option>
+                        </select>
 
                     </label>
 
@@ -335,6 +338,7 @@
                         <input
                             type="text"
                             id="edit-body-name"
+                            maxlength="100" required
                             name="name"
                             autocomplete="off">
 
@@ -381,6 +385,7 @@
                         <input
                             type="number"
                             id="edit-body-size"
+                            step="1" required
                             name="size"
                             min="1"
                             max="200">
@@ -441,13 +446,12 @@
 
                     <label>
 
-                        Image Path / URL
+                        Celestial Body Image
 
-                        <input
-                            type="text"
-                            id="edit-body-image"
-                            name="image"
-                            autocomplete="off">
+                        <select id="edit-body-image" name="image">
+                            <option value="">No image (use fallback)</option>
+                        </select>
+                        <img id="edit-image-preview" src="images/fallback.png" alt="Selected celestial body image" class="asset-preview">
 
                     </label>
 
@@ -456,13 +460,11 @@
 
                     <label>
 
-                        Sound / Music Path
+                        Sound / Music
 
-                        <input
-                            type="text"
-                            id="edit-body-audio"
-                            name="audio"
-                            autocomplete="off">
+                        <select id="edit-body-audio" name="audio">
+                            <option value="">No audio</option>
+                        </select>
 
                     </label>
 
@@ -475,6 +477,7 @@
 
                         <textarea
                             id="edit-body-description"
+                            maxlength="5000"
                             name="description"
                             rows="3">
                         </textarea>
@@ -864,6 +867,79 @@
             "music-toggle"
         );
 
+
+    // =========================================
+    // ASSET SELECTION
+    // =========================================
+
+    const submitBodyImage = document.getElementById("submit-body-image");
+    const submitBodyAudio = document.getElementById("submit-body-audio");
+    const submitImagePreview = document.getElementById("submit-image-preview");
+    const editImagePreview = document.getElementById("edit-image-preview");
+    const fallbackAsset = "images/fallback.png";
+    let availableImages = [];
+    let availableAudio = [];
+    let assetsLoaded = false;
+
+    function populateAssetSelect(select, paths, emptyLabel, current = "") {
+        select.replaceChildren(new Option(emptyLabel, ""));
+
+        for (const path of paths) {
+
+            const fileName = path.split("/").pop();
+
+            select.add(new Option(fileName, path));
+        }
+
+        // Preserve existing paths even if they are no longer listed.
+        if (current && !paths.includes(current)) {
+
+            const fileName = current.split("/").pop();
+
+            select.add(new Option(fileName + " (current / unavailable)", current));
+        }
+
+        select.value = current;
+    }
+
+    function updateAssetPreview(select, preview) {
+        preview.hidden = false;
+        preview.onerror = () => {
+            preview.onerror = () => { preview.hidden = true; };
+            preview.src = fallbackAsset;
+        };
+        // Only preview paths from the project asset list.
+        preview.src = availableImages.includes(select.value)
+            ? select.value.split("/").map(encodeURIComponent).join("/")
+            : fallbackAsset;
+    }
+
+    async function loadAssets() {
+        try {
+            const response = await fetch("API/get_assets.php", { cache: "no-store" });
+            const result = await response.json();
+            if (!response.ok || !result.success ||
+                !Array.isArray(result.images) || !Array.isArray(result.audio)) {
+                throw new Error(result.message || "Could not load assets.");
+            }
+            availableImages = result.images.filter(path => typeof path === "string");
+            availableAudio = result.audio.filter(path => typeof path === "string");
+            assetsLoaded = true;
+            populateAssetSelect(submitBodyImage, availableImages, "No image (use fallback)");
+            populateAssetSelect(submitBodyAudio, availableAudio, "No audio");
+        } catch (error) {
+            console.error("Could not load assets:", error);
+            formMessage.textContent = "Could not load assets. Refresh the page to retry.";
+        }
+        updateAssetPreview(submitBodyImage, submitImagePreview);
+    }
+
+    submitBodyImage.addEventListener("change", () => {
+        updateAssetPreview(submitBodyImage, submitImagePreview);
+    });
+    editBodyImage.addEventListener("change", () => {
+        updateAssetPreview(editBodyImage, editImagePreview);
+    });
 
     // =========================================
     // PLANET / MOON FIELD SWITCHING
@@ -1436,16 +1512,15 @@ function switchEditorMode(mode) {
             "";
 
 
-        editBodyImage.value =
-            body.image_path ??
-            body.image ??
-            "";
-
-
-        editBodyAudio.value =
-            body.audio_path ??
-            body.audio ??
-            "";
+        populateAssetSelect(
+            editBodyImage, availableImages, "No image (use fallback)",
+            body.image_path ?? body.image ?? ""
+        );
+        populateAssetSelect(
+            editBodyAudio, availableAudio, "No audio",
+            body.audio_path ?? body.audio ?? ""
+        );
+        updateAssetPreview(editBodyImage, editImagePreview);
 
 
         editBodyDescription.value =
@@ -1499,6 +1574,11 @@ function switchEditorMode(mode) {
 
             event.preventDefault();
 
+            if (!assetsLoaded) {
+                editBodyMessage.textContent = "Asset list unavailable. Refresh the page before saving.";
+                return;
+            }
+
 
             const bodyId =
                 editBodySelect.value;
@@ -1521,6 +1601,8 @@ function switchEditorMode(mode) {
                 new FormData(
                     editBodyForm
                 );
+
+            formData.set("type", editBodyType.value);
 
 
             formData.append(
@@ -1561,6 +1643,7 @@ function switchEditorMode(mode) {
 
 
                     loadSelectedBodyForEditing();
+                    editBodyMessage.textContent = result.message;
 
 
                 } else {
@@ -1716,6 +1799,11 @@ function switchEditorMode(mode) {
 
             event.preventDefault();
 
+            if (!assetsLoaded) {
+                formMessage.textContent = "Asset list unavailable. Refresh the page before saving.";
+                return;
+            }
+
 
             formMessage.textContent =
                 "Submitting...";
@@ -1753,6 +1841,7 @@ function switchEditorMode(mode) {
 
 
                     planetForm.reset();
+                    updateAssetPreview(submitBodyImage, submitImagePreview);
 
 
                     updateTypeFields();
@@ -2195,20 +2284,8 @@ function switchEditorMode(mode) {
         }
 
 
-        const formData =
-            new FormData(
-                editBodyForm
-            );
-
-        formData.set(
-            "type",
-            editBodyType.value
-        );
-
-        formData.append(
-            "id",
-            bodyId
-        );
+        const formData = new FormData();
+        formData.append("id", statisticId);
 
 
         formData.append(
@@ -2385,9 +2462,7 @@ function switchEditorMode(mode) {
     );
 
 
-    // =========================================
     // DELETE STATISTIC
-    // =========================================
 
     async function deleteStatistic(
         statisticId
@@ -2463,10 +2538,7 @@ function switchEditorMode(mode) {
         }
     }
 
-
-    // =========================================
     // MUSIC
-    // =========================================
 
     function playFormMusic() {
 
@@ -2526,12 +2598,9 @@ function switchEditorMode(mode) {
         playFormMusic();
     }
 
-
-    // =========================================
     // INITIAL LOAD
-    // =========================================
 
-    loadPlanetChoices();
+    loadAssets().then(loadPlanetChoices);
 
 </script>
 
