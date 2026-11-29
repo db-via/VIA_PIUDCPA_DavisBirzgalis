@@ -6,6 +6,7 @@ Loaded dynamically from the MySQL database through the PHP API.
 let kerbol = null;
 let planets = [];
 let celestialBodies = [];
+let overviewScale = 1;
 
 // Convert a raw database row into the object shape used by the existing UI code.
 function mapDatabaseBody(row) {
@@ -293,8 +294,7 @@ function setupKerbol() {
 
     if (image) {
 
-        image.src =
-            kerbol.image;
+        setBodyImage(image, kerbol.image);
 
         image.alt =
             kerbol.name;
@@ -313,40 +313,47 @@ function setupKerbol() {
 }
 
 function getScaledPlanetPosition(planet) {
+    const positions = planets.map(body => Number(body.x));
+    const maxPosition = Math.max(0, ...positions);
+    // Reserve room for Kerbol and the outermost planet.
+    return maxPosition > 0 ? 4 + Number(planet.x) / maxPosition * 82 : 50;
+}
 
-    // Find the furthest planet in the database.
-    const positions =
-        planets
-            .map(body => Number(body.x))
-            .filter(position =>
-                Number.isFinite(position)
-            );
+// Keep the overview proportional while making space for added bodies.
+function getSystemScale() {
+    const width = planetContainer.clientWidth || window.innerWidth;
+    const height = planetContainer.clientHeight || window.innerHeight;
+    let scale = Math.min(1, Math.sqrt(7 / Math.max(1, planets.length)));
 
-
-    if (positions.length === 0) {
-        return 50;
+    for (let i = 1; i < planets.length; i++) {
+        const previous = planets[i - 1];
+        const current = planets[i];
+        const distance = (getScaledPlanetPosition(current) -
+            getScaledPlanetPosition(previous)) * width / 100;
+        const radii = (Number(previous.size) + Number(current.size)) / 2;
+        if (distance > 0 && radii > 0) {
+            scale = Math.min(scale, distance / (radii + 16));
+        }
     }
 
-
-    const maxPosition =
-        Math.max(...positions);
-
-
-    // Leave some room on the right side
-    // so the final planet is not touching
-    // the edge of the screen.
-    const maximumDisplayPosition = 90;
-
-
-    if (maxPosition <= 0) {
-        return 50;
+    // Reserve vertical space for the deepest moon chain.
+    for (const planet of planets) {
+        let bottom = Number(planet.size) / 2;
+        let center = 0;
+        let previousRadius = bottom;
+        (planet.moons || []).forEach((moon, index) => {
+            const radius = Number(moon.size) / 2;
+            center += index === 0
+                ? previousRadius + Math.max(40, radius + 12)
+                : Math.max(48, previousRadius + radius + 12);
+            bottom = center + radius;
+            previousRadius = radius;
+        });
+        if (bottom > 0) {
+            scale = Math.min(scale, Math.max(1, height / 2 - 36) / bottom);
+        }
     }
-
-
-    return (
-        Number(planet.x) /
-        maxPosition
-    ) * maximumDisplayPosition;
+    return Math.max(0.15, scale);
 }
 
 /*
@@ -362,6 +369,8 @@ function createSystem() {
     // Remove any old dynamically generated planets.
     planetContainer.innerHTML = "";
 
+    overviewScale = getSystemScale();
+    systemView?.style.setProperty("--overview-scale", overviewScale);
     setupKerbol();
 
 
@@ -382,12 +391,12 @@ function createSystem() {
 
         system.style.setProperty(
             "--planet-width",
-            planet.size + "px"
+            planet.size * overviewScale + "px"
         );
 
         system.style.setProperty(
             "--planet-height",
-            planet.size + "px"
+            planet.size * overviewScale + "px"
         );
 
 
@@ -491,6 +500,7 @@ async function loadBodies() {
         planets =
             normalized.planets;
 
+        planets.sort((a, b) => a.x - b.x);
 
         // Recreate the same navigation order
         // that the old hardcoded version used.
@@ -540,38 +550,26 @@ function createMoons(
     planet
 ) {
 
-    const spacing = 48;
+    const planetRadius = Number(planet.size) / 2;
+    let previousRadius = planetRadius;
+    let previousCenter = 0;
+    const moonPositions = planet.moons.map((moon, index) => {
+        const radius = Number(moon.size) / 2;
+        const distance = index === 0
+            ? planetRadius + Math.max(40, radius + 12)
+            : Math.max(48, previousRadius + radius + 12);
+        previousCenter += distance;
+        previousRadius = radius;
+        return previousCenter;
+    });
 
-
-    const firstMoon =
-        planet.size / 2 + 40;
-
-
-    const line =
-        document.createElement("div");
-
-    line.className =
-        "moon-line";
-
-
-    line.style.height =
-        firstMoon +
-        spacing *
-            (planet.moons.length - 1) -
-        planet.size / 2 +
-        "px";
-
-
+    const line = document.createElement("div");
+    line.className = "moon-line";
+    line.style.height = (moonPositions.at(-1) - planetRadius) * overviewScale + "px";
     system.appendChild(line);
 
-
-    planet.moons.forEach(
-        (moon, index) => {
-
-            const y =
-                firstMoon +
-                spacing * index;
-
+    planet.moons.forEach((moon, index) => {
+            const y = moonPositions[index] * overviewScale;
 
             const button =
                 document.createElement(
@@ -591,12 +589,12 @@ function createMoons(
 
             button.style.setProperty(
                 "--moon-width",
-                moon.size + "px"
+                moon.size * overviewScale + "px"
             );
 
             button.style.setProperty(
                 "--moon-height",
-                moon.size + "px"
+                moon.size * overviewScale + "px"
             );
 
 
@@ -633,7 +631,7 @@ function createMoons(
 
             label.style.setProperty(
                 "--moon-label-offset",
-                moon.size / 2 +
+                moon.size * overviewScale / 2 +
                     12 +
                     "px"
             );
@@ -887,40 +885,18 @@ function focusSystemOn(body) {
     }
 
 
-    const rect =
-        body.getBoundingClientRect();
-
-
-    const bodyX =
-        (
-            rect.left +
-            rect.width / 2 -
-            camera.x
-        ) /
-        camera.scale;
-
-
-    const bodyY =
-        (
-            rect.top +
-            rect.height / 2 -
-            camera.y
-        ) /
-        camera.scale;
-
-
-    const bodySize =
-        Math.max(
-            rect.width * 0.5,
-            rect.height * 0.5
-        ) /
-        camera.scale;
-
+    const rect = body.getBoundingClientRect();
+    const viewRect = systemView.getBoundingClientRect();
+    const transform = getComputedStyle(systemView).transform;
+    const actualScale = transform === "none" ? 1 : new DOMMatrixReadOnly(transform).a;
+    const bodyX = (rect.left + rect.width / 2 - viewRect.left) / actualScale;
+    const bodyY = (rect.top + rect.height / 2 - viewRect.top) / actualScale;
+    const bodySize = Math.max(body.offsetWidth, body.offsetHeight) / 2;
 
     const scale =
         body.id === "kerbol"
 
-            ? 1.5
+            ? 1.5 / overviewScale
 
             : Math.min(
                 6,
@@ -1327,5 +1303,18 @@ if (submitPlanetLink) {
 /*
 START APPLICATION
 */
+
+let resizeTimer;
+window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+        if (!celestialBodies.length) return;
+        const selected = infoPanel?.classList.contains("open")
+            ? celestialBodies[currentBodyIndex] : null;
+        createSystem();
+        if (selected) selectBody(getBodyButton(selected));
+        else resetSystemView();
+    }, 100);
+});
 
 loadBodies();

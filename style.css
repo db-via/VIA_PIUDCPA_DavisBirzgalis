@@ -1653,3 +1653,13 @@ body.form-page {
 .form-mode-switch .planet-submit-button.active:hover {
     background: rgba(120, 180, 220, 0.22);
 }
+
+/* Adaptive celestial body overview */
+#system-view {
+    --overview-scale: 1;
+}
+#kerbol {
+    left: calc(-365px * var(--overview-scale));
+    width: calc(460px * var(--overview-scale));
+    height: calc(800px * var(--overview-scale));
+}
