@@ -28,7 +28,7 @@ foreach ($extensions as $extension) {
 
 // Prepare configuration.
 $configPath = __DIR__ . "/API/config.php";
-$templatePath = __DIR__ . "/API/config.example.php";
+$templatePath = __DIR__ . "/API/config-example.php";
 
 if (!file_exists($configPath)) {
 
