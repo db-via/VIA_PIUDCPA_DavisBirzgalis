@@ -8,7 +8,8 @@ echo "\n====== KERBOL SYSTEM SETUP ======\n\n";
 
 // Check PHP version.
 if (version_compare(PHP_VERSION, "8.0.0", "<")) {
-    exit("[FAIL] PHP 8.0 or newer is required.\n");
+    echo "[FAIL] PHP 8.0 or newer is required.\n";
+    exit(1);
 }
 
 echo "[OK] PHP version: " . PHP_VERSION . "\n";
@@ -89,5 +90,52 @@ try {
         echo $error->getMessage() . "\n";
     }
 
+    exit(1);
+}
+
+// Prepare the database.
+try {
+
+    $conn->set_charset("utf8mb4");
+
+    echo "[OK] MySQL connection established.\n";
+
+    $database = $config["database"];
+
+    // Validate database name.
+    if (!preg_match('/^[a-zA-Z0-9_]+$/D', $database)) {
+        throw new RuntimeException("Invalid database name.");
+    }
+
+    // Create database if it does not exist.
+    $conn->query("
+        CREATE DATABASE IF NOT EXISTS `$database`
+        CHARACTER SET utf8mb4
+        COLLATE utf8mb4_0900_ai_ci
+    ");
+
+    echo "[OK] Database available: $database\n";
+
+    $conn->close();
+
+    // Execute database migrations.
+    echo "\n====== DATABASE MIGRATIONS ======\n\n";
+
+    $command = escapeshellarg(PHP_BINARY) . " " .
+        escapeshellarg(__DIR__ . "/Database/migrate.php") . " " .
+        escapeshellarg($database);
+
+    passthru($command, $exitCode);
+
+    if ($exitCode !== 0) {
+        echo "[FAIL] Database migration failed.\n";
+        exit(1);
+    }
+
+    echo "\n[OK] Environment setup completed.\n";
+
+} catch (Throwable $error) {
+
+    echo "[FAIL] " . $error->getMessage() . "\n";
     exit(1);
 }

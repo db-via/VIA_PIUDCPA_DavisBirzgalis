@@ -9,11 +9,9 @@ mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $config = require __DIR__ . "/../API/config.php";
 
-// Connect to the selected database.
-$database = $argv[1] ?? "kerbol_system_migration_test";
+$database = $argv[1] ?? $config["database"];
 
 try {
-
     $conn = new mysqli(
         $config["host"],
         $config["user"],
