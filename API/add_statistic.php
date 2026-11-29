@@ -4,24 +4,27 @@ header("Content-Type: application/json");
 
 require "db.php";
 
-$bodyId =
-    (int)(
-        $_POST["body_id"]
-        ?? 0
-    );
 
-$statName =
-    trim(
-        $_POST["stat_name"]
-        ?? ""
-    );
+// =========================================
+// GET VALUES
+// =========================================
 
-$statValue =
-    trim(
-        $_POST["stat_value"]
-        ?? ""
-    );
+$bodyId = (int)(
+    $_POST["body_id"] ?? 0
+);
 
+$statName = trim(
+    $_POST["stat_name"] ?? ""
+);
+
+$statValue = trim(
+    $_POST["stat_value"] ?? ""
+);
+
+
+// =========================================
+// VALIDATION
+// =========================================
 
 if (
     $bodyId <= 0 ||
@@ -39,17 +42,60 @@ if (
 }
 
 
-$stmt =
-    $conn->prepare("
-        INSERT INTO body_statistics
-        (
-            body_id,
-            stat_name,
-            stat_value
-        )
-        VALUES (?, ?, ?)
-    ");
+// =========================================
+// CHECK FOR DUPLICATE STATISTIC
+// =========================================
 
+$duplicateCheck = $conn->prepare("
+    SELECT id
+    FROM body_statistics
+    WHERE body_id = ?
+    AND stat_name = ?
+");
+
+$duplicateCheck->bind_param(
+    "is",
+    $bodyId,
+    $statName
+);
+
+$duplicateCheck->execute();
+
+$duplicateResult =
+    $duplicateCheck->get_result();
+
+$duplicateExists =
+    $duplicateResult->num_rows > 0;
+
+$duplicateCheck->close();
+
+
+if ($duplicateExists) {
+
+    echo json_encode([
+        "success" => false,
+        "message" =>
+            "This celestial body already has a statistic named "
+            . $statName . "."
+    ]);
+
+    exit;
+}
+
+
+// =========================================
+// INSERT STATISTIC
+// =========================================
+
+$stmt = $conn->prepare("
+    INSERT INTO body_statistics
+    (
+        body_id,
+        stat_name,
+        stat_value
+    )
+    VALUES (?, ?, ?)
+");
 
 $stmt->bind_param(
     "iss",

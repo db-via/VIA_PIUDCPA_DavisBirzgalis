@@ -5,24 +5,26 @@ header("Content-Type: application/json");
 require "db.php";
 
 
-$statisticId =
-    (int)(
-        $_POST["id"]
-        ?? 0
-    );
+// =========================================
+// GET VALUES
+// =========================================
 
-$statName =
-    trim(
-        $_POST["stat_name"]
-        ?? ""
-    );
+$statisticId = (int)(
+    $_POST["id"] ?? 0
+);
 
-$statValue =
-    trim(
-        $_POST["stat_value"]
-        ?? ""
-    );
+$statName = trim(
+    $_POST["stat_name"] ?? ""
+);
 
+$statValue = trim(
+    $_POST["stat_value"] ?? ""
+);
+
+
+// =========================================
+// VALIDATION
+// =========================================
 
 if (
     $statisticId <= 0 ||
@@ -40,17 +42,104 @@ if (
 }
 
 
-$stmt =
-    $conn->prepare("
-        UPDATE body_statistics
+// =========================================
+// FIND EXISTING STATISTIC
+// =========================================
 
-        SET
-            stat_name = ?,
-            stat_value = ?
+$statisticCheck = $conn->prepare("
+    SELECT body_id
+    FROM body_statistics
+    WHERE id = ?
+");
 
-        WHERE id = ?
-    ");
+$statisticCheck->bind_param(
+    "i",
+    $statisticId
+);
 
+$statisticCheck->execute();
+
+$statisticResult =
+    $statisticCheck->get_result();
+
+$existingStatistic =
+    $statisticResult->fetch_assoc();
+
+$statisticCheck->close();
+
+
+if (!$existingStatistic) {
+
+    echo json_encode([
+        "success" => false,
+        "message" =>
+            "Statistic does not exist."
+    ]);
+
+    exit;
+}
+
+
+$bodyId = (int)
+    $existingStatistic["body_id"];
+
+
+// =========================================
+// CHECK FOR DUPLICATE STATISTIC
+// =========================================
+
+$duplicateCheck = $conn->prepare("
+    SELECT id
+    FROM body_statistics
+    WHERE body_id = ?
+    AND stat_name = ?
+    AND id != ?
+");
+
+$duplicateCheck->bind_param(
+    "isi",
+    $bodyId,
+    $statName,
+    $statisticId
+);
+
+$duplicateCheck->execute();
+
+$duplicateResult =
+    $duplicateCheck->get_result();
+
+$duplicateExists =
+    $duplicateResult->num_rows > 0;
+
+$duplicateCheck->close();
+
+
+if ($duplicateExists) {
+
+    echo json_encode([
+        "success" => false,
+        "message" =>
+            "This celestial body already has another statistic named "
+            . $statName . "."
+    ]);
+
+    exit;
+}
+
+
+// =========================================
+// UPDATE STATISTIC
+// =========================================
+
+$stmt = $conn->prepare("
+    UPDATE body_statistics
+
+    SET
+        stat_name = ?,
+        stat_value = ?
+
+    WHERE id = ?
+");
 
 $stmt->bind_param(
     "ssi",
