@@ -2,6 +2,9 @@
 
 header("Content-Type: application/json");
 
+// Make MySQL errors throw exceptions.
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
 require "db.php";
 
 
@@ -9,23 +12,17 @@ require "db.php";
 // Read submitted form data
 // ---------------------------------
 
-$name =
-    trim($_POST["name"] ?? "");
+$name = trim($_POST["name"] ?? "");
 
-$type =
-    trim($_POST["type"] ?? "");
+$type = trim($_POST["type"] ?? "");
 
-$size =
-    (int)($_POST["size"] ?? 0);
+$size = (int)($_POST["size"] ?? 0);
 
-$image =
-    trim($_POST["image"] ?? "");
+$image = trim($_POST["image"] ?? "");
 
-$audio =
-    trim($_POST["audio"] ?? "");
+$audio = trim($_POST["audio"] ?? "");
 
-$description =
-    trim($_POST["description"] ?? "");
+$description = trim($_POST["description"] ?? "");
 
 
 // ---------------------------------
@@ -61,13 +58,7 @@ $allowedTypes = [
 ];
 
 
-if (
-    !in_array(
-        $type,
-        $allowedTypes,
-        true
-    )
-) {
+if (!in_array($type, $allowedTypes, true)) {
 
     echo json_encode([
         "success" => false,
@@ -79,79 +70,80 @@ if (
 
 
 // ---------------------------------
-// Check for duplicate name
+// Begin database transaction
 // ---------------------------------
 
-$nameCheck =
-    $conn->prepare("
+$transactionStarted = false;
+
+try {
+
+    $conn->begin_transaction();
+
+    $transactionStarted = true;
+
+
+    // ---------------------------------
+    // Check for duplicate name
+    // ---------------------------------
+
+    $nameCheck = $conn->prepare("
         SELECT id
         FROM celestial_bodies
         WHERE name = ?
     ");
 
+    $nameCheck->bind_param("s", $name);
 
-$nameCheck->bind_param(
-    "s",
-    $name
-);
+    $nameCheck->execute();
 
+    $nameResult = $nameCheck->get_result();
 
-$nameCheck->execute();
+    $nameExists = $nameResult->num_rows > 0;
 
-
-$nameResult =
-    $nameCheck->get_result();
+    $nameCheck->close();
 
 
-if ($nameResult->num_rows > 0) {
+    if ($nameExists) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
+        throw new RuntimeException(
             "A celestial body with that name already exists."
-    ]);
-
-    exit;
-}
-
-
-// ---------------------------------
-// Values depend on whether
-// this is a moon or planet.
-// ---------------------------------
-
-$parentId = null;
-$xPosition = null;
-
-
-// ---------------------------------
-// MOON
-// ---------------------------------
-
-if ($type === "Moon") {
-
-    $parentId =
-        (int)(
-            $_POST["parent_id"]
-            ?? 0
         );
-
-
-    if ($parentId <= 0) {
-
-        echo json_encode([
-            "success" => false,
-            "message" =>
-                "Please select a parent planet."
-        ]);
-
-        exit;
     }
 
 
-    // Make sure the chosen parent exists.
-    $parentQuery =
-        $conn->prepare("
+    // ---------------------------------
+    // Values depend on whether
+    // this is a moon or planet.
+    // ---------------------------------
+
+    $parentId = null;
+
+    $xPosition = null;
+
+
+    // ---------------------------------
+    // MOON
+    // ---------------------------------
+
+    if ($type === "Moon") {
+
+        $parentId = (int)(
+            $_POST["parent_id"] ?? 0
+        );
+
+
+        if ($parentId <= 0) {
+
+            throw new RuntimeException(
+                "Please select a parent planet."
+            );
+        }
+
+
+        // Make sure the chosen parent exists
+        // and lock it during the transaction.
+
+        $parentQuery = $conn->prepare("
             SELECT id
             FROM celestial_bodies
             WHERE id = ?
@@ -159,78 +151,67 @@ if ($type === "Moon") {
                 'Planet',
                 'Dwarf Planet'
             )
+            FOR UPDATE
         ");
 
 
-    $parentQuery->bind_param(
-        "i",
-        $parentId
-    );
+        $parentQuery->bind_param(
+            "i",
+            $parentId
+        );
+
+        $parentQuery->execute();
+
+        $parentResult =
+            $parentQuery->get_result();
+
+        $parentExists =
+            $parentResult->num_rows > 0;
+
+        $parentQuery->close();
 
 
-    $parentQuery->execute();
+        if (!$parentExists) {
 
-
-    $parentResult =
-        $parentQuery->get_result();
-
-
-    if (
-        $parentResult->num_rows === 0
-    ) {
-
-        echo json_encode([
-            "success" => false,
-            "message" =>
+            throw new RuntimeException(
                 "Parent planet was not found."
-        ]);
-
-        exit;
+            );
+        }
     }
-}
 
 
-// ---------------------------------
-// PLANET / DWARF PLANET
-// ---------------------------------
+    // ---------------------------------
+    // PLANET / DWARF PLANET
+    // ---------------------------------
 
-else {
+    else {
 
-    $placeAfterId =
-        (int)(
-            $_POST["place_after"]
-            ?? 0
+        $placeAfterId = (int)(
+            $_POST["place_after"] ?? 0
         );
 
 
-    $gap =
-        (float)(
-            $_POST["gap"]
-            ?? 0
+        $gap = (float)(
+            $_POST["gap"] ?? 0
         );
 
 
-    if (
-        $placeAfterId <= 0 ||
-        $gap <= 0
-    ) {
+        if (
+            $placeAfterId <= 0 ||
+            $gap <= 0
+        ) {
 
-        echo json_encode([
-            "success" => false,
-            "message" =>
+            throw new RuntimeException(
                 "Please choose a previous planet and gap."
-        ]);
-
-        exit;
-    }
+            );
+        }
 
 
-    // ---------------------------------
-    // Find selected planet position
-    // ---------------------------------
+        // ---------------------------------
+        // Find selected planet position
+        // ---------------------------------
 
-    $positionQuery =
-        $conn->prepare("
+        $positionQuery = $conn->prepare("
             SELECT x_position
             FROM celestial_bodies
             WHERE id = ?
@@ -238,58 +219,51 @@ else {
                 'Planet',
                 'Dwarf Planet'
             )
+            FOR UPDATE
         ");
 
 
-    $positionQuery->bind_param(
-        "i",
-        $placeAfterId
-    );
+        $positionQuery->bind_param(
+            "i",
+            $placeAfterId
+        );
+
+        $positionQuery->execute();
+
+        $positionResult =
+            $positionQuery->get_result();
+
+        $previousPlanet =
+            $positionResult->fetch_assoc();
+
+        $positionQuery->close();
 
 
-    $positionQuery->execute();
+        if (!$previousPlanet) {
 
-
-    $positionResult =
-        $positionQuery->get_result();
-
-
-    $previousPlanet =
-        $positionResult->fetch_assoc();
-
-
-    if (!$previousPlanet) {
-
-        echo json_encode([
-            "success" => false,
-            "message" =>
+            throw new RuntimeException(
                 "Previous planet was not found."
-        ]);
-
-        exit;
-    }
+            );
+        }
 
 
-    $previousPosition =
-        (float)$previousPlanet[
-            "x_position"
-        ];
+        $previousPosition = (float)
+            $previousPlanet["x_position"];
 
 
-    // ---------------------------------
-    // Calculate new planet position
-    // ---------------------------------
+        // ---------------------------------
+        // Calculate new planet position
+        // ---------------------------------
 
-    $xPosition =
-        $previousPosition + $gap;
+        $xPosition =
+            $previousPosition + $gap;
 
 
-    // ---------------------------------
-    // Shift every planet on the right
-    // ---------------------------------
+        // ---------------------------------
+        // Shift every planet on the right
+        // ---------------------------------
 
-    $shiftQuery =
-        $conn->prepare("
+        $shiftQuery = $conn->prepare("
             UPDATE celestial_bodies
 
             SET
@@ -306,32 +280,24 @@ else {
         ");
 
 
-    $shiftQuery->bind_param(
-        "dd",
-        $gap,
-        $previousPosition
-    );
+        $shiftQuery->bind_param(
+            "dd",
+            $gap,
+            $previousPosition
+        );
 
 
-    if (!$shiftQuery->execute()) {
+        $shiftQuery->execute();
 
-        echo json_encode([
-            "success" => false,
-            "message" =>
-                "Could not move the existing planets."
-        ]);
-
-        exit;
+        $shiftQuery->close();
     }
-}
 
 
-// ---------------------------------
-// Insert new celestial body
-// ---------------------------------
+    // ---------------------------------
+    // Insert new celestial body
+    // ---------------------------------
 
-$stmt =
-    $conn->prepare("
+    $stmt = $conn->prepare("
         INSERT INTO celestial_bodies
         (
             name,
@@ -359,43 +325,102 @@ $stmt =
     ");
 
 
-$stmt->bind_param(
-    "ssidisss",
-    $name,
-    $type,
-    $parentId,
-    $xPosition,
-    $size,
-    $image,
-    $description,
-    $audio
-);
+    $stmt->bind_param(
+        "ssidisss",
+        $name,
+        $type,
+        $parentId,
+        $xPosition,
+        $size,
+        $image,
+        $description,
+        $audio
+    );
 
 
-// ---------------------------------
-// Run INSERT
-// ---------------------------------
+    // ---------------------------------
+    // Run INSERT
+    // ---------------------------------
 
-if ($stmt->execute()) {
+    $stmt->execute();
+
+    $insertedId = $stmt->insert_id;
+
+    $stmt->close();
+
+
+    // ---------------------------------
+    // Commit transaction
+    // ---------------------------------
+
+    $conn->commit();
+
+    $transactionStarted = false;
+
+
+    // ---------------------------------
+    // Return successful response
+    // ---------------------------------
 
     echo json_encode([
         "success" => true,
         "name" => $name,
-        "id" => $stmt->insert_id,
+        "id" => $insertedId,
         "x_position" => $xPosition
     ]);
 
-} else {
+}
+
+
+// ---------------------------------
+// Handle database errors
+// ---------------------------------
+
+catch (mysqli_sql_exception $error) {
+
+    if ($transactionStarted) {
+
+        $conn->rollback();
+    }
+
+
+    error_log($error->getMessage());
+
 
     echo json_encode([
         "success" => false,
         "message" =>
-            "Database error: " .
-            $stmt->error
+            "Database operation failed. Changes were rolled back."
     ]);
+
 }
 
 
-$stmt->close();
+// ---------------------------------
+// Handle validation errors
+// ---------------------------------
 
-$conn->close();
+catch (RuntimeException $error) {
+
+    if ($transactionStarted) {
+
+        $conn->rollback();
+    }
+
+
+    echo json_encode([
+        "success" => false,
+        "message" => $error->getMessage()
+    ]);
+
+}
+
+
+// ---------------------------------
+// Close database connection
+// ---------------------------------
+
+finally {
+
+    $conn->close();
+}
