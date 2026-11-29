@@ -1616,3 +1616,15 @@ body.form-page {
 
     color: white;
 }
+
+#edit-body-section input[readonly],
+#edit-body-section select:disabled,
+#edit-body-section button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+#edit-body-section button:disabled:hover {
+    transform: none;
+    box-shadow: none;
+}

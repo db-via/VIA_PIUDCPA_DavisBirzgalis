@@ -1347,6 +1347,42 @@
             body.type ??
             "Planet";
 
+        // =========================================
+        // PROTECT THE CENTRAL STAR
+        // =========================================
+
+        const isStar =
+            body.type === "Star";
+
+        // Prevent renaming Kerbol.
+
+        editBodyName.readOnly =
+            isStar;
+
+        // Prevent changing Kerbol's type.
+
+        editBodyType.disabled =
+            isStar;
+
+        // Prevent deleting Kerbol.
+
+        deleteBodyButton.disabled =
+            isStar;
+
+        // Only allow the Star option
+        // when editing the existing star.
+
+        const starOption =
+            editBodyType.querySelector(
+                'option[value="Star"]'
+            );
+
+        starOption.hidden =
+            !isStar;
+
+        starOption.disabled =
+            !isStar;
+
 
         editBodySize.value =
             body.display_size ??
@@ -2096,12 +2132,18 @@
 
 
         const formData =
-            new FormData();
+            new FormData(
+                editBodyForm
+            );
 
+        formData.set(
+            "type",
+            editBodyType.value
+        );
 
         formData.append(
             "id",
-            statisticId
+            bodyId
         );
 
 
