@@ -1366,13 +1366,9 @@ body.form-page {
 
 .form-mode-switch {
     display: grid;
-
-    grid-template-columns:
-        1fr 1fr;
-
+    grid-template-columns: repeat(3, 1fr);
     gap: 12px;
-
-    margin-bottom: 16px;
+    margin-bottom: 23px;
 }
 
 .planet-form input::placeholder,
@@ -1635,4 +1631,25 @@ body.form-page {
     font-style: italic;
     padding: 5px 10px;
     white-space: nowrap;
+}
+
+.form-mode-switch .planet-submit-button {
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.form-mode-switch .planet-submit-button.active {
+    background: rgba(120, 180, 220, 0.15);
+    border-color: rgba(150, 210, 255, 0.65);
+    color: #d8efff;
+
+    box-shadow:
+        0 0 12px rgba(120, 180, 220, 0.15),
+        inset 0 0 12px rgba(120, 180, 220, 0.05);
+}
+
+.form-mode-switch .planet-submit-button.active:hover {
+    background: rgba(120, 180, 220, 0.22);
 }

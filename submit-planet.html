@@ -56,7 +56,8 @@
 
                 <button
                     id="show-submit-form"
-                    class="planet-submit-button"
+                    class="planet-submit-button active"
+                    aria-pressed="true"
                     type="button">
 
                     Submit Celestial Body
@@ -67,6 +68,7 @@
                 <button
                     id="show-edit-body-form"
                     class="planet-submit-button"
+                    aria-pressed="false"
                     type="button">
 
                     Edit Celestial Body
@@ -77,6 +79,7 @@
                 <button
                     id="show-statistics-form"
                     class="planet-submit-button"
+                    aria-pressed="false"
                     type="button">
 
                     Edit Statistics
@@ -931,20 +934,90 @@
     // MODE SWITCHING
     // =========================================
 
+// =========================================
+// MODE SWITCHING
+// =========================================
+
+function switchEditorMode(mode) {
+
+    // Show or hide the corresponding sections.
+
+    submitSection.hidden =
+        mode !== "submit";
+
+    editBodySection.hidden =
+        mode !== "edit";
+
+    statisticsSection.hidden =
+        mode !== "statistics";
+
+
+    // Highlight the currently active button.
+
+    showSubmitForm.classList.toggle(
+        "active",
+        mode === "submit"
+    );
+
+    showEditBodyForm.classList.toggle(
+        "active",
+        mode === "edit"
+    );
+
+    showStatisticsForm.classList.toggle(
+        "active",
+        mode === "statistics"
+    );
+
+
+    // Update accessibility states.
+
+    showSubmitForm.setAttribute(
+        "aria-pressed",
+        mode === "submit"
+    );
+
+    showEditBodyForm.setAttribute(
+        "aria-pressed",
+        mode === "edit"
+    );
+
+    showStatisticsForm.setAttribute(
+        "aria-pressed",
+        mode === "statistics"
+    );
+
+
+    // Load the selected celestial body.
+
+    if (
+        mode === "edit" &&
+        editBodySelect.value
+    ) {
+
+        loadSelectedBodyForEditing();
+    }
+
+
+    // Load the selected body's statistics.
+
+    if (
+        mode === "statistics" &&
+        statisticsBody.value
+    ) {
+
+        loadStatistics();
+    }
+}
+
+    // =========================================
+    // MODE BUTTON EVENT LISTENERS
+    // =========================================
+
     showSubmitForm.addEventListener(
         "click",
         () => {
-
-            submitSection.hidden =
-                false;
-
-
-            editBodySection.hidden =
-                true;
-
-
-            statisticsSection.hidden =
-                true;
+            switchEditorMode("submit");
         }
     );
 
@@ -952,25 +1025,7 @@
     showEditBodyForm.addEventListener(
         "click",
         () => {
-
-            submitSection.hidden =
-                true;
-
-
-            editBodySection.hidden =
-                false;
-
-
-            statisticsSection.hidden =
-                true;
-
-
-            if (
-                editBodySelect.value
-            ) {
-
-                loadSelectedBodyForEditing();
-            }
+            switchEditorMode("edit");
         }
     );
 
@@ -978,25 +1033,7 @@
     showStatisticsForm.addEventListener(
         "click",
         () => {
-
-            submitSection.hidden =
-                true;
-
-
-            editBodySection.hidden =
-                true;
-
-
-            statisticsSection.hidden =
-                false;
-
-
-            if (
-                statisticsBody.value
-            ) {
-
-                loadStatistics();
-            }
+            switchEditorMode("statistics");
         }
     );
 
