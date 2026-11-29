@@ -1,35 +1,21 @@
 <?php
 
-header("Content-Type: application/json");
+require_once __DIR__ . "/db.php";
 
-require "db.php";
-
-
-// =========================================
 // GET BODY ID
-// =========================================
-
 $bodyId = (int)(
     $_GET["body_id"] ?? 0
 );
 
-
 if ($bodyId <= 0) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Invalid celestial body."
-    ]);
-
-    exit;
+    sendError(
+        "Invalid celestial body.",
+        400
+    );
 }
 
-
-// =========================================
 // GET CELESTIAL BODY AND ITS PARENT
-// =========================================
-
 $bodyQuery = $conn->prepare("
     SELECT
         body.type,
@@ -47,7 +33,6 @@ $bodyQuery = $conn->prepare("
     WHERE body.id = ?
 ");
 
-
 $bodyQuery->bind_param(
     "i",
     $bodyId
@@ -63,23 +48,15 @@ $body =
 
 $bodyQuery->close();
 
-
 if (!$body) {
 
-    echo json_encode([
-        "success" => false,
-        "message" =>
-            "Celestial body does not exist."
-    ]);
-
-    exit;
+    sendError(
+        "Celestial body does not exist.",
+        404
+    );
 }
 
-
-// =========================================
 // GET MANUALLY STORED STATISTICS
-// =========================================
-
 $stmt = $conn->prepare("
     SELECT
         id,
@@ -95,7 +72,6 @@ $stmt = $conn->prepare("
     ORDER BY id
 ");
 
-
 $stmt->bind_param(
     "i",
     $bodyId
@@ -106,9 +82,7 @@ $stmt->execute();
 $result =
     $stmt->get_result();
 
-
 $statistics = [];
-
 
 while ($row = $result->fetch_assoc()) {
 
@@ -128,11 +102,7 @@ while ($row = $result->fetch_assoc()) {
     ];
 }
 
-
-// =========================================
 // GENERATE PARENT STATISTIC
-// =========================================
-
 if ($body["type"] === "Moon") {
 
     $statistics[] = [
@@ -151,17 +121,16 @@ if ($body["type"] === "Moon") {
     ];
 }
 
-
-// =========================================
-// RETURN JSON RESPONSE
-// =========================================
-
-echo json_encode([
-    "success" => true,
-    "statistics" => $statistics
-]);
-
-
+// CLOSE DATABASE CONNECTION
 $stmt->close();
 
 $conn->close();
+
+// RETURN SUCCESS RESPONSE
+sendSuccess(
+    "Statistics retrieved successfully.",
+    [
+        "statistics" => $statistics
+    ],
+    200
+);

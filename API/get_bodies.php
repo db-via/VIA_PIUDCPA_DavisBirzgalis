@@ -1,14 +1,8 @@
 <?php
 
-header("Content-Type: application/json");
+require_once __DIR__ . "/db.php";
 
-require "db.php";
-
-
-// =========================================
 // GET ALL CELESTIAL BODIES
-// =========================================
-
 $result = $conn->query("
     SELECT *
     FROM celestial_bodies
@@ -48,18 +42,13 @@ while ($row = $result->fetch_assoc()) {
     $bodies[$body["id"]] = $body;
 }
 
-
-// =========================================
 // GET MANUALLY STORED STATISTICS
-// =========================================
-
 $statsResult = $conn->query("
     SELECT *
     FROM body_statistics
     WHERE LOWER(TRIM(stat_name)) != 'parent'
     ORDER BY id
 ");
-
 
 while ($stat = $statsResult->fetch_assoc()) {
 
@@ -73,11 +62,7 @@ while ($stat = $statsResult->fetch_assoc()) {
     }
 }
 
-
-// =========================================
 // GENERATE PARENT STATISTICS
-// =========================================
-
 foreach ($bodies as $bodyId => $body) {
 
     if ($body["type"] === "Moon") {
@@ -105,19 +90,11 @@ foreach ($bodies as $bodyId => $body) {
     }
 }
 
-
-// =========================================
 // FIND KERBOL AND PLANETS
-// =========================================
-
 $kerbol = null;
 $planets = [];
 
-
-// =========================================
 // ATTACH MOONS TO PARENT PLANETS
-// =========================================
-
 foreach ($bodies as $body) {
 
     if ($body["type"] === "Moon") {
@@ -140,11 +117,7 @@ foreach ($bodies as $body) {
     }
 }
 
-
-// =========================================
 // BUILD THE MAIN RESULT
-// =========================================
-
 foreach ($bodies as $body) {
 
     if ($body["type"] === "Star") {
@@ -160,17 +133,15 @@ foreach ($bodies as $body) {
     }
 }
 
+// CLOSE DATABASE CONNECTION
+$conn->close();
 
-// =========================================
-// RETURN JSON RESPONSE
-// =========================================
-
-echo json_encode(
+// RETURN SUCCESS RESPONSE
+sendSuccess(
+    "Celestial bodies retrieved successfully.",
     [
         "kerbol" => $kerbol,
         "planets" => $planets
     ],
-    JSON_PRETTY_PRINT
+    200
 );
-
-$conn->close();
