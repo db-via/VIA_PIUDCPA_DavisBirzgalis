@@ -8,7 +8,8 @@ function getAssetConfig($type) {
         "image" => [
 
             "directories" => [
-                "images/planets"
+                "images/planets",
+                "images/moons"
             ],
 
             "extensions" => [
