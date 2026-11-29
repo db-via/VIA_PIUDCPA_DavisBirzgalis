@@ -1,16 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
 
     <meta
         name="viewport"
         content="width=device-width, initial-scale=1.0">
 
-    <title>Submit a Planet</title>
+    <title>Celestial Body Database</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link
+        rel="stylesheet"
+        href="style.css">
+
 </head>
+
+
 <body class="form-page">
 
     <main class="planet-form-page">
@@ -18,8 +25,11 @@
         <a
             class="form-back"
             href="index.html">
+
             ← Back to Kerbol System
+
         </a>
+
 
         <section class="planet-form-panel">
 
@@ -27,70 +37,559 @@
                 Future Celestial Body Database
             </p>
 
+
             <h1>
-                Submit a New Observation
+                Celestial Body Database
             </h1>
 
+
             <p class="form-intro">
-                This is a placeholder form.
+                Submit or edit celestial bodies and their statistics.
             </p>
 
-            <form class="planet-form">
 
-                <label>
-                    Celestial Body Name
+            <!-- ========================================= -->
+            <!-- MODE SWITCH -->
+            <!-- ========================================= -->
 
-                    <input
-                        type="text"
-                        name="name"
-                        placeholder="Example: Earth"
-                        required>
-                </label>
-
-                <label>
-                    Celestial Body Type
-
-                    <select name="type">
-                        <option>Planet</option>
-                        <option>Moon</option>
-                        <option>Dwarf Planet</option>
-                    </select>
-                </label>
-
-                <label>
-                    Celestial Body Size
-
-                    <input
-                        type="number"
-                        name="size"
-                        placeholder="Example: 60">
-                </label>
-
-                <label>
-                    Image URL
-
-                    <input
-                        type="url"
-                        name="image"
-                        placeholder="images/planets/earth.png">
-                </label>
-
-                <label>
-                    Description
-
-                    <textarea
-                        name="description"
-                        placeholder="Write a short description of the planet..."
-                        rows="5"></textarea>
-                </label>
+            <div class="form-mode-switch">
 
                 <button
+                    id="show-submit-form"
                     class="planet-submit-button"
                     type="button">
-                    Submit Planet - Totally Works :-)
+
+                    Submit Celestial Body
+
                 </button>
 
-            </form>
+
+                <button
+                    id="show-edit-body-form"
+                    class="planet-submit-button"
+                    type="button">
+
+                    Edit Celestial Body
+
+                </button>
+
+
+                <button
+                    id="show-statistics-form"
+                    class="planet-submit-button"
+                    type="button">
+
+                    Edit Statistics
+
+                </button>
+
+            </div>
+
+
+            <!-- ========================================= -->
+            <!-- SUBMIT CELESTIAL BODY -->
+            <!-- ========================================= -->
+
+            <section id="submit-section">
+
+                <form
+                    id="planet-form"
+                    class="planet-form"
+                    autocomplete="off">
+
+
+                    <!-- NAME -->
+
+                    <label>
+
+                        Celestial Body Name
+
+                        <input
+                            type="text"
+                            name="name"
+                            placeholder="Example: Earth"
+                            autocomplete="off"
+                            spellcheck="false"
+                            required>
+
+                    </label>
+
+
+                    <!-- TYPE -->
+
+                    <label>
+
+                        Celestial Body Type
+
+                        <select
+                            id="body-type"
+                            name="type"
+                            autocomplete="off"
+                            required>
+
+                            <option value="Planet">
+                                Planet
+                            </option>
+
+                            <option value="Moon">
+                                Moon
+                            </option>
+
+                            <option value="Dwarf Planet">
+                                Dwarf Planet
+                            </option>
+
+                        </select>
+
+                    </label>
+
+
+                    <!-- SIZE -->
+
+                    <label>
+
+                        Display Size
+
+                        <input
+                            type="number"
+                            name="size"
+                            min="1"
+                            max="200"
+                            placeholder="1 = Small, 200 = Huge"
+                            autocomplete="off"
+                            required>
+
+                    </label>
+
+
+                    <!-- ========================================= -->
+                    <!-- PLANET POSITION -->
+                    <!-- ========================================= -->
+
+                    <div
+                        id="planet-position-fields"
+                        class="special-form-section">
+
+                        <label>
+
+                            Place After
+
+                            <select
+                                id="place-after"
+                                name="place_after">
+                            </select>
+
+                        </label>
+
+
+                        <label>
+
+                            Gap From Previous Planet
+
+                            <input
+                                type="number"
+                                name="gap"
+                                min="1"
+                                step="0.1"
+                                placeholder="Example: 8"
+                                autocomplete="off">
+
+                        </label>
+
+                    </div>
+
+
+                    <!-- ========================================= -->
+                    <!-- MOON PARENT -->
+                    <!-- ========================================= -->
+
+                    <div
+                        id="moon-parent-fields"
+                        class="special-form-section"
+                        hidden>
+
+                        <label>
+
+                            Parent Planet
+
+                            <select
+                                id="parent-planet"
+                                name="parent_id">
+                            </select>
+
+                        </label>
+
+                    </div>
+
+
+                    <!-- IMAGE -->
+
+                    <label>
+
+                        Image Path / URL
+
+                        <input
+                            type="text"
+                            name="image"
+                            placeholder="images/planets/earth.png"
+                            autocomplete="off"
+                            spellcheck="false">
+
+                    </label>
+
+
+                    <!-- AUDIO -->
+
+                    <label>
+
+                        Sound / Music Path
+
+                        <input
+                            type="text"
+                            name="audio"
+                            placeholder="audio/planet_ambiance/earth.mp3"
+                            autocomplete="off"
+                            spellcheck="false">
+
+                    </label>
+
+
+                    <!-- DESCRIPTION -->
+
+                    <label class="form-full-width">
+
+                        Description
+
+                        <textarea
+                            name="description"
+                            rows="3"
+                            placeholder="Write a short description..."
+                            autocomplete="off"
+                            spellcheck="false"
+                            required></textarea>
+
+                    </label>
+
+
+                    <button
+                        class="planet-submit-button form-full-width"
+                        type="submit">
+
+                        Submit Celestial Body
+
+                    </button>
+
+
+                    <p
+                        id="form-message"
+                        class="form-full-width">
+                    </p>
+
+                </form>
+
+            </section>
+
+
+            <!-- ========================================= -->
+            <!-- EDIT CELESTIAL BODY -->
+            <!-- ========================================= -->
+
+            <section
+                id="edit-body-section"
+                hidden>
+
+                <form
+                    id="edit-body-form"
+                    class="planet-form"
+                    autocomplete="off">
+
+
+                    <!-- SELECT BODY -->
+
+                    <label class="form-full-width">
+
+                        Select Celestial Body
+
+                        <select
+                            id="edit-body-select">
+                        </select>
+
+                    </label>
+
+
+                    <!-- NAME -->
+
+                    <label>
+
+                        Celestial Body Name
+
+                        <input
+                            type="text"
+                            id="edit-body-name"
+                            name="name"
+                            autocomplete="off">
+
+                    </label>
+
+
+                    <!-- TYPE -->
+
+                    <label>
+
+                        Celestial Body Type
+
+                        <select
+                            id="edit-body-type"
+                            name="type">
+
+                            <option value="Planet">
+                                Planet
+                            </option>
+
+                            <option value="Moon">
+                                Moon
+                            </option>
+
+                            <option value="Dwarf Planet">
+                                Dwarf Planet
+                            </option>
+
+                            <option value="Star">
+                                Star
+                            </option>
+
+                        </select>
+
+                    </label>
+
+
+                    <!-- SIZE -->
+
+                    <label>
+
+                        Display Size
+
+                        <input
+                            type="number"
+                            id="edit-body-size"
+                            name="size"
+                            min="1"
+                            max="200">
+
+                    </label>
+
+
+                    <!-- ========================================= -->
+                    <!-- EDIT MOON PARENT -->
+                    <!-- ========================================= -->
+
+                    <div
+                        id="edit-moon-parent-fields"
+                        class="special-form-section"
+                        hidden>
+
+                        <label>
+
+                            Parent Planet
+
+                            <select
+                                id="edit-body-parent"
+                                name="parent_id">
+                            </select>
+
+                        </label>
+
+                    </div>
+
+
+                    <!-- ========================================= -->
+                    <!-- EDIT ORBITAL POSITION -->
+                    <!-- ========================================= -->
+
+                    <div
+                        id="edit-position-fields"
+                        class="special-form-section"
+                        hidden>
+
+                        <label>
+
+                            Orbital Position
+
+                            <input
+                                type="number"
+                                id="edit-body-position"
+                                name="x_position"
+                                min="0"
+                                step="0.1">
+
+                        </label>
+
+                    </div>
+
+
+                    <!-- IMAGE -->
+
+                    <label>
+
+                        Image Path / URL
+
+                        <input
+                            type="text"
+                            id="edit-body-image"
+                            name="image"
+                            autocomplete="off">
+
+                    </label>
+
+
+                    <!-- AUDIO -->
+
+                    <label>
+
+                        Sound / Music Path
+
+                        <input
+                            type="text"
+                            id="edit-body-audio"
+                            name="audio"
+                            autocomplete="off">
+
+                    </label>
+
+
+                    <!-- DESCRIPTION -->
+
+                    <label class="form-full-width">
+
+                        Description
+
+                        <textarea
+                            id="edit-body-description"
+                            name="description"
+                            rows="3">
+                        </textarea>
+
+                    </label>
+
+
+                    <button
+                        class="planet-submit-button form-full-width"
+                        type="submit">
+
+                        Save Changes
+
+                    </button>
+
+
+                    <button
+                        id="delete-body-button"
+                        class="planet-submit-button form-full-width"
+                        type="button">
+
+                        Delete Celestial Body
+
+                    </button>
+
+
+                    <p
+                        id="edit-body-message"
+                        class="form-full-width">
+                    </p>
+
+                </form>
+
+            </section>
+
+
+            <!-- ========================================= -->
+            <!-- STATISTICS EDITOR -->
+            <!-- ========================================= -->
+
+            <section
+                id="statistics-section"
+                hidden>
+
+                <form
+                    id="statistics-form"
+                    class="planet-form"
+                    autocomplete="off">
+
+
+                    <!-- BODY -->
+
+                    <label class="form-full-width">
+
+                        Celestial Body
+
+                        <select
+                            id="statistics-body"
+                            name="body_id">
+                        </select>
+
+                    </label>
+
+
+                    <!-- CURRENT STATISTICS -->
+
+                    <div
+                        id="statistics-list"
+                        class="form-full-width">
+                    </div>
+
+
+                    <!-- NEW STATISTIC -->
+
+                    <label>
+
+                        Statistic Name
+
+                        <input
+                            type="text"
+                            id="new-stat-name"
+                            name="stat_name"
+                            placeholder="Example: Surface Gravity"
+                            autocomplete="off">
+
+                    </label>
+
+
+                    <label>
+
+                        Statistic Value
+
+                        <input
+                            type="text"
+                            id="new-stat-value"
+                            name="stat_value"
+                            placeholder="Example: 9.81 m/s²"
+                            autocomplete="off">
+
+                    </label>
+
+
+                    <button
+                        id="add-statistic-button"
+                        class="planet-submit-button form-full-width"
+                        type="button">
+
+                        Add Statistic
+
+                    </button>
+
+
+                    <p
+                        id="statistics-message"
+                        class="form-full-width">
+                    </p>
+
+                </form>
+
+            </section>
+
+
+            <!-- ========================================= -->
+            <!-- MUSIC -->
+            <!-- ========================================= -->
 
             <audio
                 id="form-music"
@@ -98,49 +597,1839 @@
                 loop>
             </audio>
 
+
             <button
                 id="music-toggle"
                 class="planet-submit-button music-button"
                 type="button">
+
                 ♫
+
             </button>
+
 
         </section>
 
     </main>
 
-<script>
-    const formMusic = document.getElementById("form-music");
-    const musicToggle = document.getElementById("music-toggle");
 
-    function playFormMusic() {
-        formMusic.play()
-            .then(() => {
-                musicToggle.textContent = "♫";
-            })
-            .catch(() => {
-                // Browser blocked autoplay.
-                // The visitor can still use the music button.
-                musicToggle.textContent = "♫";
-            });
+<script>
+
+    // =========================================
+    // STORED BODY DATA
+    // =========================================
+
+    let loadedBodies =
+        [];
+
+
+    // =========================================
+    // SUBMIT FORM ELEMENTS
+    // =========================================
+
+    const bodyType =
+        document.getElementById(
+            "body-type"
+        );
+
+
+    const planetPositionFields =
+        document.getElementById(
+            "planet-position-fields"
+        );
+
+
+    const moonParentFields =
+        document.getElementById(
+            "moon-parent-fields"
+        );
+
+
+    const placeAfter =
+        document.getElementById(
+            "place-after"
+        );
+
+
+    const parentPlanet =
+        document.getElementById(
+            "parent-planet"
+        );
+
+
+    const planetForm =
+        document.getElementById(
+            "planet-form"
+        );
+
+
+    const formMessage =
+        document.getElementById(
+            "form-message"
+        );
+
+
+    // =========================================
+    // MODE ELEMENTS
+    // =========================================
+
+    const submitSection =
+        document.getElementById(
+            "submit-section"
+        );
+
+
+    const editBodySection =
+        document.getElementById(
+            "edit-body-section"
+        );
+
+
+    const statisticsSection =
+        document.getElementById(
+            "statistics-section"
+        );
+
+
+    const showSubmitForm =
+        document.getElementById(
+            "show-submit-form"
+        );
+
+
+    const showEditBodyForm =
+        document.getElementById(
+            "show-edit-body-form"
+        );
+
+
+    const showStatisticsForm =
+        document.getElementById(
+            "show-statistics-form"
+        );
+
+
+    // =========================================
+    // EDIT BODY ELEMENTS
+    // =========================================
+
+    const editBodyForm =
+        document.getElementById(
+            "edit-body-form"
+        );
+
+
+    const editBodySelect =
+        document.getElementById(
+            "edit-body-select"
+        );
+
+
+    const editBodyName =
+        document.getElementById(
+            "edit-body-name"
+        );
+
+
+    const editBodyType =
+        document.getElementById(
+            "edit-body-type"
+        );
+
+
+    const editBodySize =
+        document.getElementById(
+            "edit-body-size"
+        );
+
+
+    const editMoonParentFields =
+        document.getElementById(
+            "edit-moon-parent-fields"
+        );
+
+
+    const editPositionFields =
+        document.getElementById(
+            "edit-position-fields"
+        );
+
+
+    const editBodyParent =
+        document.getElementById(
+            "edit-body-parent"
+        );
+
+
+    const editBodyPosition =
+        document.getElementById(
+            "edit-body-position"
+        );
+
+
+    const editBodyImage =
+        document.getElementById(
+            "edit-body-image"
+        );
+
+
+    const editBodyAudio =
+        document.getElementById(
+            "edit-body-audio"
+        );
+
+
+    const editBodyDescription =
+        document.getElementById(
+            "edit-body-description"
+        );
+
+
+    const editBodyMessage =
+        document.getElementById(
+            "edit-body-message"
+        );
+
+
+    const deleteBodyButton =
+        document.getElementById(
+            "delete-body-button"
+        );
+
+
+    // =========================================
+    // STATISTICS ELEMENTS
+    // =========================================
+
+    const statisticsBody =
+        document.getElementById(
+            "statistics-body"
+        );
+
+
+    const statisticsMessage =
+        document.getElementById(
+            "statistics-message"
+        );
+
+
+    const statisticsList =
+        document.getElementById(
+            "statistics-list"
+        );
+
+
+    const addStatisticButton =
+        document.getElementById(
+            "add-statistic-button"
+        );
+
+
+    const newStatName =
+        document.getElementById(
+            "new-stat-name"
+        );
+
+
+    const newStatValue =
+        document.getElementById(
+            "new-stat-value"
+        );
+
+
+    // =========================================
+    // MUSIC
+    // =========================================
+
+    const formMusic =
+        document.getElementById(
+            "form-music"
+        );
+
+
+    const musicToggle =
+        document.getElementById(
+            "music-toggle"
+        );
+
+
+    // =========================================
+    // PLANET / MOON FIELD SWITCHING
+    // =========================================
+
+    function updateTypeFields() {
+
+        const isMoon =
+            bodyType.value === "Moon";
+
+
+        planetPositionFields.hidden =
+            isMoon;
+
+
+        moonParentFields.hidden =
+            !isMoon;
     }
 
-    musicToggle.addEventListener("click", () => {
-        if (formMusic.paused) {
-            playFormMusic();
-        } else {
-            formMusic.pause();
 
-            musicToggle.textContent = "♫";
+    bodyType.addEventListener(
+        "change",
+        updateTypeFields
+    );
+
+
+    updateTypeFields();
+
+
+    // =========================================
+    // EDIT BODY TYPE FIELD SWITCHING
+    // =========================================
+
+    function updateEditTypeFields() {
+
+        const type =
+            editBodyType.value;
+
+
+        const isMoon =
+            type === "Moon";
+
+
+        const hasOrbitalPosition =
+            type === "Planet" ||
+            type === "Dwarf Planet";
+
+
+        editMoonParentFields.hidden =
+            !isMoon;
+
+
+        editPositionFields.hidden =
+            !hasOrbitalPosition;
+    }
+
+
+    editBodyType.addEventListener(
+        "change",
+        updateEditTypeFields
+    );
+
+
+    updateEditTypeFields();
+
+
+    // =========================================
+    // MODE SWITCHING
+    // =========================================
+
+    showSubmitForm.addEventListener(
+        "click",
+        () => {
+
+            submitSection.hidden =
+                false;
+
+
+            editBodySection.hidden =
+                true;
+
+
+            statisticsSection.hidden =
+                true;
         }
-    });
+    );
 
-    if (sessionStorage.getItem("play-form-music") === "true") {
-        sessionStorage.removeItem("play-form-music");
+
+    showEditBodyForm.addEventListener(
+        "click",
+        () => {
+
+            submitSection.hidden =
+                true;
+
+
+            editBodySection.hidden =
+                false;
+
+
+            statisticsSection.hidden =
+                true;
+
+
+            if (
+                editBodySelect.value
+            ) {
+
+                loadSelectedBodyForEditing();
+            }
+        }
+    );
+
+
+    showStatisticsForm.addEventListener(
+        "click",
+        () => {
+
+            submitSection.hidden =
+                true;
+
+
+            editBodySection.hidden =
+                true;
+
+
+            statisticsSection.hidden =
+                false;
+
+
+            if (
+                statisticsBody.value
+            ) {
+
+                loadStatistics();
+            }
+        }
+    );
+
+
+    // =========================================
+    // LOAD CELESTIAL BODIES
+    // =========================================
+
+    async function loadPlanetChoices() {
+
+        try {
+
+            const response =
+                await fetch(
+                    "API/get_bodies.php"
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Could not load celestial bodies."
+                );
+            }
+
+
+            const data =
+                await response.json();
+
+
+            let planets =
+                [];
+
+
+            let allBodies =
+                [];
+
+
+            // =====================================
+            // NESTED API FORMAT
+            // =====================================
+
+            if (
+                data &&
+                Array.isArray(
+                    data.planets
+                )
+            ) {
+
+                planets =
+                    data.planets;
+
+
+                if (
+                    data.kerbol
+                ) {
+
+                    allBodies.push(
+                        data.kerbol
+                    );
+                }
+
+
+                planets.forEach(
+                    planet => {
+
+                        allBodies.push(
+                            planet
+                        );
+
+
+                        if (
+                            Array.isArray(
+                                planet.moons
+                            )
+                        ) {
+
+                            allBodies.push(
+                                ...planet.moons
+                            );
+                        }
+                    }
+                );
+            }
+
+
+            // =====================================
+            // FLAT API FORMAT
+            // =====================================
+
+            else if (
+                Array.isArray(
+                    data
+                )
+            ) {
+
+                allBodies =
+                    data;
+
+
+                planets =
+                    data.filter(
+                        body =>
+
+                            body.type ===
+                                "Planet"
+
+                            ||
+
+                            body.type ===
+                                "Dwarf Planet"
+                    );
+            }
+
+
+            loadedBodies =
+                allBodies;
+
+
+            // =====================================
+            // CLEAR DROPDOWNS
+            // =====================================
+
+            placeAfter.innerHTML =
+                "";
+
+
+            parentPlanet.innerHTML =
+                "";
+
+
+            statisticsBody.innerHTML =
+                "";
+
+
+            editBodySelect.innerHTML =
+                "";
+
+
+            editBodyParent.innerHTML =
+                "";
+
+
+            // =====================================
+            // PLANET DROPDOWNS
+            // =====================================
+
+            planets.forEach(
+                planet => {
+
+
+                    // PLACE AFTER
+
+                    const positionOption =
+                        document.createElement(
+                            "option"
+                        );
+
+
+                    positionOption.value =
+                        planet.id;
+
+
+                    positionOption.textContent =
+                        planet.name;
+
+
+                    placeAfter.appendChild(
+                        positionOption
+                    );
+
+
+                    // PARENT PLANET
+
+                    const parentOption =
+                        document.createElement(
+                            "option"
+                        );
+
+
+                    parentOption.value =
+                        planet.id;
+
+
+                    parentOption.textContent =
+                        planet.name;
+
+
+                    parentPlanet.appendChild(
+                        parentOption
+                    );
+
+
+                    // EDIT BODY PARENT PLANET
+
+                    const editParentOption =
+                        document.createElement(
+                            "option"
+                        );
+
+
+                    editParentOption.value =
+                        planet.id;
+
+
+                    editParentOption.textContent =
+                        planet.name;
+
+
+                    editBodyParent.appendChild(
+                        editParentOption
+                    );
+                }
+            );
+
+
+            // =====================================
+            // BODY DROPDOWNS
+            // =====================================
+
+            allBodies.forEach(
+                body => {
+
+
+                    const statisticsOption =
+                        document.createElement(
+                            "option"
+                        );
+
+
+                    statisticsOption.value =
+                        body.id;
+
+
+                    statisticsOption.textContent =
+                        `${body.name} (${body.type})`;
+
+
+                    statisticsBody.appendChild(
+                        statisticsOption
+                    );
+
+
+                    const editOption =
+                        document.createElement(
+                            "option"
+                        );
+
+
+                    editOption.value =
+                        body.id;
+
+
+                    editOption.textContent =
+                        `${body.name} (${body.type})`;
+
+
+                    editBodySelect.appendChild(
+                        editOption
+                    );
+                }
+            );
+
+
+            // =====================================
+            // INITIAL BODY DATA
+            // =====================================
+
+            if (
+                statisticsBody.options.length > 0
+            ) {
+
+                await loadStatistics();
+            }
+
+
+            if (
+                editBodySelect.options.length > 0
+            ) {
+
+                loadSelectedBodyForEditing();
+            }
+
+
+            if (
+                allBodies.length === 0
+            ) {
+
+                statisticsMessage.textContent =
+                    "No celestial bodies were found.";
+
+
+                editBodyMessage.textContent =
+                    "No celestial bodies were found.";
+            }
+
+
+        } catch (error) {
+
+            console.error(
+                "Could not load celestial bodies:",
+                error
+            );
+
+
+            statisticsMessage.textContent =
+                "Could not load celestial bodies.";
+
+
+            editBodyMessage.textContent =
+                "Could not load celestial bodies.";
+        }
+    }
+
+
+    // =========================================
+    // LOAD SELECTED BODY FOR EDITING
+    // =========================================
+
+    function loadSelectedBodyForEditing() {
+
+        const bodyId =
+            Number(
+                editBodySelect.value
+            );
+
+
+        const body =
+            loadedBodies.find(
+                item =>
+
+                    Number(
+                        item.id
+                    ) === bodyId
+            );
+
+
+        if (!body) {
+
+            editBodyMessage.textContent =
+                "Could not find celestial body.";
+
+            return;
+        }
+
+
+        editBodyMessage.textContent =
+            "";
+
+
+        editBodyName.value =
+            body.name ??
+            "";
+
+
+        editBodyType.value =
+            body.type ??
+            "Planet";
+
+
+        editBodySize.value =
+            body.display_size ??
+            body.size ??
+            "";
+
+
+        editBodyImage.value =
+            body.image_path ??
+            body.image ??
+            "";
+
+
+        editBodyAudio.value =
+            body.audio_path ??
+            body.audio ??
+            "";
+
+
+        editBodyDescription.value =
+            body.description ??
+            "";
+
+
+        editBodyParent.value =
+            body.parent_id ??
+            "";
+
+
+        editBodyPosition.value =
+            body.x_position ??
+            body.x ??
+            "";
+
+
+        // Prevent body from being
+        // its own parent.
+
+        Array.from(
+            editBodyParent.options
+        ).forEach(
+            option => {
+
+                option.disabled =
+                    Number(option.value) ===
+                    bodyId;
+            }
+        );
+
+
+        updateEditTypeFields();
+    }
+
+
+    editBodySelect.addEventListener(
+        "change",
+        loadSelectedBodyForEditing
+    );
+
+
+    // =========================================
+    // UPDATE CELESTIAL BODY
+    // =========================================
+
+    editBodyForm.addEventListener(
+        "submit",
+        async event => {
+
+            event.preventDefault();
+
+
+            const bodyId =
+                editBodySelect.value;
+
+
+            if (!bodyId) {
+
+                editBodyMessage.textContent =
+                    "Please select a celestial body.";
+
+                return;
+            }
+
+
+            editBodyMessage.textContent =
+                "Saving changes...";
+
+
+            const formData =
+                new FormData(
+                    editBodyForm
+                );
+
+
+            formData.append(
+                "id",
+                bodyId
+            );
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        "API/update_body.php",
+                        {
+                            method: "POST",
+                            body: formData
+                        }
+                    );
+
+
+                const result =
+                    await response.json();
+
+
+                if (
+                    result.success
+                ) {
+
+                    editBodyMessage.textContent =
+                        result.message;
+
+
+                    await loadPlanetChoices();
+
+
+                    editBodySelect.value =
+                        bodyId;
+
+
+                    loadSelectedBodyForEditing();
+
+
+                } else {
+
+                    editBodyMessage.textContent =
+                        "Error: " +
+                        result.message;
+                }
+
+
+            } catch (error) {
+
+                console.error(
+                    "Could not update celestial body:",
+                    error
+                );
+
+
+                editBodyMessage.textContent =
+                    "Could not update celestial body.";
+            }
+        }
+    );
+
+
+    // =========================================
+    // DELETE CELESTIAL BODY
+    // =========================================
+
+    deleteBodyButton.addEventListener(
+        "click",
+        async () => {
+
+            const bodyId =
+                editBodySelect.value;
+
+
+            if (!bodyId) {
+
+                editBodyMessage.textContent =
+                    "Please select a celestial body.";
+
+                return;
+            }
+
+
+            const selectedBody =
+                loadedBodies.find(
+                    body =>
+                        Number(body.id) ===
+                        Number(bodyId)
+                );
+
+
+            const bodyName =
+                selectedBody?.name ??
+                "this celestial body";
+
+
+            const confirmed =
+                confirm(
+                    `Delete ${bodyName}? This action cannot be undone.`
+                );
+
+
+            if (!confirmed) {
+
+                return;
+            }
+
+
+            const formData =
+                new FormData();
+
+
+            formData.append(
+                "id",
+                bodyId
+            );
+
+
+            editBodyMessage.textContent =
+                "Deleting celestial body...";
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        "API/delete_body.php",
+                        {
+                            method: "POST",
+                            body: formData
+                        }
+                    );
+
+
+                const result =
+                    await response.json();
+
+
+                if (
+                    result.success
+                ) {
+
+                    await loadPlanetChoices();
+
+
+                    if (
+                        editBodySelect.options.length > 0
+                    ) {
+
+                        editBodyMessage.textContent =
+                            result.message;
+
+                    } else {
+
+                        editBodyMessage.textContent =
+                            "Celestial body deleted. No celestial bodies remain.";
+                    }
+
+
+                } else {
+
+                    editBodyMessage.textContent =
+                        "Error: " +
+                        result.message;
+                }
+
+
+            } catch (error) {
+
+                console.error(
+                    "Could not delete celestial body:",
+                    error
+                );
+
+
+                editBodyMessage.textContent =
+                    "Could not delete celestial body.";
+            }
+        }
+    );
+
+
+    // =========================================
+    // SUBMIT NEW CELESTIAL BODY
+    // =========================================
+
+    planetForm.addEventListener(
+        "submit",
+        async event => {
+
+            event.preventDefault();
+
+
+            formMessage.textContent =
+                "Submitting...";
+
+
+            const formData =
+                new FormData(
+                    planetForm
+                );
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        "API/submit_body.php",
+                        {
+                            method: "POST",
+                            body: formData
+                        }
+                    );
+
+
+                const result =
+                    await response.json();
+
+
+                if (
+                    result.success
+                ) {
+
+                    formMessage.textContent =
+                        result.name +
+                        " was added successfully!";
+
+
+                    planetForm.reset();
+
+
+                    updateTypeFields();
+
+
+                    await loadPlanetChoices();
+
+
+                } else {
+
+                    formMessage.textContent =
+                        "Error: " +
+                        result.message;
+                }
+
+
+            } catch (error) {
+
+                console.error(
+                    "Submission failed:",
+                    error
+                );
+
+
+                formMessage.textContent =
+                    "Could not submit celestial body.";
+            }
+        }
+    );
+
+
+    // =========================================
+    // STATISTICS BODY SELECTION
+    // =========================================
+
+    statisticsBody.addEventListener(
+        "change",
+        loadStatistics
+    );
+
+
+    // =========================================
+    // LOAD STATISTICS
+    // =========================================
+
+    async function loadStatistics() {
+
+        const bodyId =
+            statisticsBody.value;
+
+
+        if (!bodyId) {
+
+            statisticsList.innerHTML =
+                "";
+
+            return;
+        }
+
+
+        statisticsMessage.textContent =
+            "Loading statistics...";
+
+
+        statisticsList.innerHTML =
+            "";
+
+
+        try {
+
+            const response =
+                await fetch(
+                    "API/get_statistics.php?body_id="
+                    +
+                    encodeURIComponent(
+                        bodyId
+                    )
+                );
+
+
+            const result =
+                await response.json();
+
+
+            if (
+                !result.success
+            ) {
+
+                statisticsMessage.textContent =
+                    result.message;
+
+                return;
+            }
+
+
+            if (
+                result.statistics.length === 0
+            ) {
+
+                statisticsMessage.textContent =
+                    "No statistics found for this celestial body.";
+
+                return;
+            }
+
+
+            statisticsMessage.textContent =
+                "";
+
+
+            result.statistics.forEach(
+                statistic => {
+
+
+                    const row =
+                        document.createElement(
+                            "div"
+                        );
+
+
+                    row.className =
+                        "stat-row";
+
+
+                    const name =
+                        document.createElement(
+                            "span"
+                        );
+
+
+                    name.className =
+                        "stat-name";
+
+
+                    name.textContent =
+                        statistic.name;
+
+
+                    const value =
+                        document.createElement(
+                            "span"
+                        );
+
+
+                    value.className =
+                        "stat-value";
+
+
+                    value.textContent =
+                        statistic.value;
+
+
+                    const editButton =
+                        document.createElement(
+                            "button"
+                        );
+
+
+                    editButton.type =
+                        "button";
+
+
+                    editButton.className =
+                        "stat-edit-button";
+
+
+                    editButton.textContent =
+                        "Edit";
+
+
+                    editButton.addEventListener(
+                        "click",
+                        () => {
+
+                            editStatisticRow(
+                                row,
+                                statistic
+                            );
+                        }
+                    );
+
+
+                    const deleteButton =
+                        document.createElement(
+                            "button"
+                        );
+
+
+                    deleteButton.type =
+                        "button";
+
+
+                    deleteButton.className =
+                        "stat-delete-button";
+
+
+                    deleteButton.textContent =
+                        "Delete";
+
+
+                    deleteButton.addEventListener(
+                        "click",
+                        async () => {
+
+                            await deleteStatistic(
+                                statistic.id
+                            );
+                        }
+                    );
+
+
+                    const actions =
+                        document.createElement(
+                            "div"
+                        );
+
+
+                    actions.className =
+                        "stat-actions";
+
+
+                    actions.append(
+                        editButton,
+                        deleteButton
+                    );
+
+
+                    row.append(
+                        name,
+                        value,
+                        actions
+                    );
+
+
+                    statisticsList.appendChild(
+                        row
+                    );
+                }
+            );
+
+
+        } catch (error) {
+
+            console.error(
+                "Could not load statistics:",
+                error
+            );
+
+
+            statisticsMessage.textContent =
+                "Could not load statistics.";
+        }
+    }
+
+
+    // =========================================
+    // EDIT STATISTIC ROW
+    // =========================================
+
+    function editStatisticRow(
+        row,
+        statistic
+    ) {
+
+        row.innerHTML =
+            "";
+
+
+        const nameInput =
+            document.createElement(
+                "input"
+            );
+
+
+        nameInput.type =
+            "text";
+
+
+        nameInput.value =
+            statistic.name;
+
+
+        nameInput.className =
+            "stat-edit-input";
+
+
+        nameInput.autocomplete =
+            "off";
+
+
+        const valueInput =
+            document.createElement(
+                "input"
+            );
+
+
+        valueInput.type =
+            "text";
+
+
+        valueInput.value =
+            statistic.value;
+
+
+        valueInput.className =
+            "stat-edit-input";
+
+
+        valueInput.autocomplete =
+            "off";
+
+
+        const actions =
+            document.createElement(
+                "div"
+            );
+
+
+        actions.className =
+            "stat-actions";
+
+
+        const saveButton =
+            document.createElement(
+                "button"
+            );
+
+
+        saveButton.type =
+            "button";
+
+
+        saveButton.className =
+            "stat-edit-button";
+
+
+        saveButton.textContent =
+            "Save";
+
+
+        const cancelButton =
+            document.createElement(
+                "button"
+            );
+
+
+        cancelButton.type =
+            "button";
+
+
+        cancelButton.className =
+            "stat-delete-button";
+
+
+        cancelButton.textContent =
+            "Cancel";
+
+
+        saveButton.addEventListener(
+            "click",
+            async () => {
+
+                await updateStatistic(
+                    statistic.id,
+                    nameInput.value,
+                    valueInput.value
+                );
+            }
+        );
+
+
+        cancelButton.addEventListener(
+            "click",
+            loadStatistics
+        );
+
+
+        actions.append(
+            saveButton,
+            cancelButton
+        );
+
+
+        row.append(
+            nameInput,
+            valueInput,
+            actions
+        );
+
+
+        nameInput.focus();
+    }
+
+
+    // =========================================
+    // UPDATE STATISTIC
+    // =========================================
+
+    async function updateStatistic(
+        statisticId,
+        statName,
+        statValue
+    ) {
+
+        statName =
+            statName.trim();
+
+
+        statValue =
+            statValue.trim();
+
+
+        if (
+            statName === "" ||
+            statValue === ""
+        ) {
+
+            statisticsMessage.textContent =
+                "Statistic name and value cannot be empty.";
+
+            return;
+        }
+
+
+        const formData =
+            new FormData();
+
+
+        formData.append(
+            "id",
+            statisticId
+        );
+
+
+        formData.append(
+            "stat_name",
+            statName
+        );
+
+
+        formData.append(
+            "stat_value",
+            statValue
+        );
+
+
+        try {
+
+            const response =
+                await fetch(
+                    "API/update_statistic.php",
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+
+            const result =
+                await response.json();
+
+
+            if (
+                result.success
+            ) {
+
+                statisticsMessage.textContent =
+                    result.message;
+
+
+                await loadStatistics();
+
+
+            } else {
+
+                statisticsMessage.textContent =
+                    "Error: " +
+                    result.message;
+            }
+
+
+        } catch (error) {
+
+            console.error(
+                "Could not update statistic:",
+                error
+            );
+
+
+            statisticsMessage.textContent =
+                "Could not update statistic.";
+        }
+    }
+
+
+    // =========================================
+    // ADD STATISTIC
+    // =========================================
+
+    addStatisticButton.addEventListener(
+        "click",
+        async () => {
+
+            const bodyId =
+                statisticsBody.value;
+
+
+            const statName =
+                newStatName.value.trim();
+
+
+            const statValue =
+                newStatValue.value.trim();
+
+
+            if (
+                !bodyId ||
+                statName === "" ||
+                statValue === ""
+            ) {
+
+                statisticsMessage.textContent =
+                    "Please enter both a statistic name and value.";
+
+                return;
+            }
+
+
+            const formData =
+                new FormData();
+
+
+            formData.append(
+                "body_id",
+                bodyId
+            );
+
+
+            formData.append(
+                "stat_name",
+                statName
+            );
+
+
+            formData.append(
+                "stat_value",
+                statValue
+            );
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        "API/add_statistic.php",
+                        {
+                            method: "POST",
+                            body: formData
+                        }
+                    );
+
+
+                const result =
+                    await response.json();
+
+
+                if (
+                    result.success
+                ) {
+
+                    statisticsMessage.textContent =
+                        result.message;
+
+
+                    newStatName.value =
+                        "";
+
+
+                    newStatValue.value =
+                        "";
+
+
+                    await loadStatistics();
+
+
+                } else {
+
+                    statisticsMessage.textContent =
+                        "Error: " +
+                        result.message;
+                }
+
+
+            } catch (error) {
+
+                console.error(
+                    "Could not add statistic:",
+                    error
+                );
+
+
+                statisticsMessage.textContent =
+                    "Could not add statistic.";
+            }
+        }
+    );
+
+
+    // =========================================
+    // DELETE STATISTIC
+    // =========================================
+
+    async function deleteStatistic(
+        statisticId
+    ) {
+
+        const confirmed =
+            confirm(
+                "Delete this statistic?"
+            );
+
+
+        if (!confirmed) {
+
+            return;
+        }
+
+
+        const formData =
+            new FormData();
+
+
+        formData.append(
+            "id",
+            statisticId
+        );
+
+
+        try {
+
+            const response =
+                await fetch(
+                    "API/delete_statistic.php",
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+
+            const result =
+                await response.json();
+
+
+            if (
+                result.success
+            ) {
+
+                statisticsMessage.textContent =
+                    result.message;
+
+
+                await loadStatistics();
+
+
+            } else {
+
+                statisticsMessage.textContent =
+                    "Error: " +
+                    result.message;
+            }
+
+
+        } catch (error) {
+
+            console.error(
+                "Could not delete statistic:",
+                error
+            );
+
+
+            statisticsMessage.textContent =
+                "Could not delete statistic.";
+        }
+    }
+
+
+    // =========================================
+    // MUSIC
+    // =========================================
+
+    function playFormMusic() {
+
+        formMusic.play()
+
+            .then(
+                () => {
+
+                    musicToggle.textContent =
+                        "♫";
+                }
+            )
+
+            .catch(
+                () => {
+
+                    musicToggle.textContent =
+                        "♫";
+                }
+            );
+    }
+
+
+    musicToggle.addEventListener(
+        "click",
+        () => {
+
+            if (
+                formMusic.paused
+            ) {
+
+                playFormMusic();
+
+            } else {
+
+                formMusic.pause();
+
+
+                musicToggle.textContent =
+                    "♫";
+            }
+        }
+    );
+
+
+    if (
+        sessionStorage.getItem(
+            "play-form-music"
+        ) === "true"
+    ) {
+
+        sessionStorage.removeItem(
+            "play-form-music"
+        );
+
 
         playFormMusic();
     }
+
+
+    // =========================================
+    // INITIAL LOAD
+    // =========================================
+
+    loadPlanetChoices();
+
 </script>
 
+
 </body>
+
 </html>

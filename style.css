@@ -1185,23 +1185,25 @@ body {
 
 /* Submit Planet Page */
 body.form-page {
-    overflow: auto;
+    overflow: hidden;
 
-    min-height: 100vh;
+    height: 100vh;
 
-    padding: 32px;
+    padding: 18px;
 
     background-image:
         url("images/formbackground_1.png");
-    
+
     background-size: cover;
     background-position: center;
 }
 
 .planet-form-page {
-    width: min(620px, 100%);
+    width:
+        min(720px, 100%);
 
-    margin: 0 auto;
+    margin:
+        0 auto;
 }
 
 .form-back {
@@ -1230,7 +1232,7 @@ body.form-page {
 }
 
 .planet-form-panel {
-    padding: 32px;
+    padding: 22px;
 
     background:
         linear-gradient(
@@ -1282,11 +1284,14 @@ body.form-page {
 }
 
 .planet-form {
-    display: flex;
+    display: grid;
 
-    flex-direction: column;
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
 
-    gap: 18px;
+    gap:
+        12px
+        16px;
 }
 
 .planet-form label {
@@ -1294,24 +1299,36 @@ body.form-page {
 
     flex-direction: column;
 
-    gap: 8px;
+    gap: 5px;
 
-    color: rgba(255, 255, 255, 0.7);
+    color:
+        rgba(255, 255, 255, 0.7);
 
-    font-family: Arial, sans-serif;
-    font-size: 12px;
+    font-family:
+        Arial,
+        sans-serif;
+
+    font-size: 11px;
 
     letter-spacing: 1px;
 
     text-transform: uppercase;
 }
 
+.form-full-width {
+    grid-column:
+        1 / -1;
+}
+
 .planet-form input,
 .planet-form select,
 .planet-form textarea {
+
     width: 100%;
 
-    padding: 11px 12px;
+    padding:
+        8px
+        10px;
 
     border:
         1px solid
@@ -1326,8 +1343,43 @@ body.form-page {
 
     color: white;
 
-    font-family: Arial, sans-serif;
-    font-size: 14px;
+    font-family:
+        Arial,
+        sans-serif;
+
+    font-size: 13px;
+}
+
+.planet-form textarea {
+    resize: none;
+
+    min-height: 70px;
+}
+
+.special-form-section[hidden] {
+    display: none;
+}
+
+.special-form-section:not([hidden]) {
+    display: contents;
+}
+
+.form-mode-switch {
+    display: grid;
+
+    grid-template-columns:
+        1fr 1fr;
+
+    gap: 12px;
+
+    margin-bottom: 16px;
+}
+
+.planet-form input::placeholder,
+.planet-form textarea::placeholder {
+
+    color:
+        rgba(255, 255, 255, 0.32);
 }
 
 .planet-form select option {
@@ -1345,6 +1397,38 @@ body.form-page {
 .planet-form textarea:focus {
     border-color:
         rgba(180, 210, 255, 0.65);
+}
+
+#submit-section[hidden],
+#statistics-section[hidden] {
+    display: none;
+}
+
+.stat-delete-button {
+    margin-left: 10px;
+
+    padding: 4px 8px;
+
+    border:
+        1px solid
+        rgba(255, 255, 255, 0.2);
+
+    border-radius: 4px;
+
+    background:
+        rgba(255, 255, 255, 0.06);
+
+    color:
+        rgba(255, 255, 255, 0.7);
+
+    cursor: pointer;
+}
+
+.stat-delete-button:hover {
+    background:
+        rgba(255, 255, 255, 0.12);
+
+    color: white;
 }
 
 .planet-submit-button {
@@ -1396,4 +1480,139 @@ body.form-page {
     place-items: center;
 
     z-index: 200;
+}
+
+.form-back {
+    margin-bottom: 12px;
+}
+
+.planet-form-panel h1 {
+    margin:
+        0 0 6px;
+
+    font-size: 28px;
+}
+
+.form-intro {
+    margin:
+        0 0 14px;
+
+    font-size: 13px;
+
+    line-height: 1.4;
+}
+
+#statistics-section .stat-row {
+    display: grid;
+
+    grid-template-columns:
+        220px 1fr auto;
+
+    align-items: center;
+
+    gap: 16px;
+
+    padding: 10px 0;
+
+    border-bottom:
+        1px solid
+        rgba(255, 255, 255, 0.08);
+}
+
+
+#statistics-section .stat-name {
+    color:
+        rgba(190, 210, 225, 0.75);
+
+    min-width: 0;
+}
+
+
+#statistics-section .stat-value {
+    color: white;
+
+    text-align: left;
+
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+}
+
+#statistics-section .stat-delete-button {
+    margin: 0;
+
+    padding: 5px 10px;
+
+    border:
+        1px solid
+        rgba(255, 255, 255, 0.2);
+
+    border-radius: 4px;
+
+    background:
+        rgba(255, 255, 255, 0.06);
+
+    color: white;
+
+    cursor: pointer;
+
+    white-space: nowrap;
+}
+
+
+#statistics-section .stat-delete-button:hover {
+    background:
+        rgba(255, 255, 255, 0.12);
+
+    color: white;
+}
+
+#statistics-section .stat-actions {
+    display: flex;
+
+    gap: 6px;
+
+    justify-content: flex-end;
+}
+
+
+#statistics-section .stat-edit-button {
+    padding: 5px 10px;
+
+    border:
+        1px solid
+        rgba(255, 255, 255, 0.2);
+
+    border-radius: 4px;
+
+    background:
+        rgba(255, 255, 255, 0.06);
+
+    color: white;
+
+    cursor: pointer;
+}
+
+
+#statistics-section .stat-edit-button:hover {
+    background:
+        rgba(255, 255, 255, 0.12);
+}
+
+
+#statistics-section .stat-edit-input {
+    width: 100%;
+
+    padding: 6px 8px;
+
+    border:
+        1px solid
+        rgba(255, 255, 255, 0.2);
+
+    border-radius: 4px;
+
+    background:
+        rgba(255, 255, 255, 0.06);
+
+    color: white;
 }
