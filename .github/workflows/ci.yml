@@ -83,6 +83,7 @@ jobs:
           curl -fsS http://localhost:8000/index.html > /dev/null
 
           php Tests/run_tests.php
+          curl -fsS http://localhost:8000/API/health.php
 
       - name: Display server logs on failure
         if: failure()
